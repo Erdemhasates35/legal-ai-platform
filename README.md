@@ -1,7 +1,11 @@
 # Legal AI Platform – Türk Hukuku + AİHM (ECHR)
 
-**Kaynak-doğrulamalı LegalTech platformu**  
+**Kaynak-doğrulamali LegalTech platformu**  
 Turkish Law + European Court of Human Rights research and verification workspace.
+
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Vercel](https://img.shields.io/badge/Deployed-Vercel-black)
+![Sponsors](https://img.shields.io/badge/Sponsors-GitHub-pink)
 
 ## Platform ilkesi
 
@@ -33,6 +37,13 @@ Bu nedenle kaynaklandırılmamış veya doğrulanamayan bir iddia doğrulanmış
 ## Önemli sınır
 
 “Zero hallucination” burada mutlak bir matematiksel/evrensel garanti olarak kullanılmaz. Teknik olarak garanti edilen özellik, **doğrulanmamış çıktının doğrulanmış hukuki sonuç olarak kabul edilmemesidir**. Hukuki yorumun nihai değerlendirmesi profesyonel kullanıcıya aittir.
+
+## Sponsorship & Support
+
+Support the development of verified Turkish Legal AI infrastructure:
+
+- **GitHub Sponsors**: [Sponsor this project](https://github.com/sponsors/Erdemhasates35)
+- Tiers fund: source provenance maintenance, Yargıtay/Danıştay/AYM data pipelines, academic verification tooling, and production hosting.
 
 ## Hızlı başlangıç
 
