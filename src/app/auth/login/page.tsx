@@ -56,8 +56,8 @@ export default function LoginPage() {
       return;
     }
 
-    const supabase = getBrowserClient();
     try {
+      const supabase = getBrowserClient();
       if (mode === "login") {
         const { error: authError } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
@@ -229,7 +229,7 @@ export default function LoginPage() {
           {notice && <p role="status" className="mt-4 text-sm text-[hsl(var(--text-secondary))]">{notice}</p>}
 
           <p className="mt-6 text-center text-xs leading-5 text-[hsl(var(--text-muted))]">
-            Yeni hesaplar, veritabanındaki yönetici allowlist kuralına göre oluşturulur. Allowlist dışında kalan hesapların erişimi yönetici onayına bağlıdır.
+            Kayıt sonrası profil/allowlist eşlemesi ve erişim onayı Supabase veritabanı yapılandırmasına bağlıdır. Onaylanmamış hesaplar korumalı alanlara erişemez.
           </p>
         </div>
       </div>
