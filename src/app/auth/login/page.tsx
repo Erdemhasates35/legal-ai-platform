@@ -1,60 +1,236 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 
-/**
- * Google Giriş Sayfası
- * Sadece Google OAuth – ekstra form yok, kullanıcıyı yormaz
- */
+type AuthMode = "login" | "register";
+
+function safeNextPath(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  return value;
+}
+
 export default function LoginPage() {
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const [mode, setMode] = useState<AuthMode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const code = params.get("error");
-    const description = params.get("error_description");
-    if (code) setError(description || `Giriş başarısız: ${code}`);
+    if (params.get("password_updated") === "1") {
+      setNotice("Parolanız güncellendi. Yeni parolanızla giriş yapabilirsiniz.");
+    }
+    const authError = params.get("error");
+    if (authError) {
+      setError("E-posta doğrulaması tamamlanamadı. Bağlantıyı yeniden isteyin veya tekrar deneyin.");
+    }
   }, []);
 
-  const handleGoogleLogin = async () => {
-    setLoading(true);
+  function destination() {
+    return safeNextPath(new URLSearchParams(window.location.search).get("next"));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
     setError(null);
+    setNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setError("E-posta ve parola alanları zorunludur.");
+      setBusy(false);
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Parola en az 8 karakter olmalıdır.");
+      setBusy(false);
+      return;
+    }
 
     const supabase = getBrowserClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/auth/callback` }
-    });
+    try {
+      if (mode === "login") {
+        const { error: authError } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
+        if (authError) {
+          setError("Giriş başarısız. E-posta adresinizi ve parolanızı kontrol edin.");
+          return;
+        }
+        router.replace(destination());
+        router.refresh();
+        return;
+      }
 
-    if (error) {
-      setError(error.message);
-      setLoading(false);
+      if (password !== confirmPassword) {
+        setError("Parola tekrarı eşleşmiyor.");
+        return;
+      }
+
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      });
+
+      if (signUpError) {
+        setError("Kayıt tamamlanamadı. E-posta adresini ve parola politikasını kontrol edin.");
+        return;
+      }
+
+      setPassword("");
+      setConfirmPassword("");
+      if (data.session) {
+        router.replace("/dashboard");
+        router.refresh();
+        return;
+      }
+      setMode("login");
+      setNotice("Kayıt isteğiniz alındı. E-posta doğrulama bağlantısını kullanın; ardından yönetici onayı gerekiyorsa bekleme ekranı gösterilecektir.");
+    } catch {
+      setError("Kimlik doğrulama servisine şu anda ulaşılamıyor. Daha sonra tekrar deneyin.");
+    } finally {
+      setBusy(false);
     }
-  };
+  }
+
+  async function handlePasswordReset() {
+    setError(null);
+    setNotice(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Parola sıfırlama bağlantısı için önce e-posta adresinizi girin.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback?next=/auth/reset-password`;
+      const { error: resetError } = await getBrowserClient().auth.resetPasswordForEmail(
+        normalizedEmail,
+        { redirectTo },
+      );
+      if (resetError) {
+        setError("Parola sıfırlama isteği gönderilemedi. Daha sonra tekrar deneyin.");
+        return;
+      }
+      setNotice("Bu e-posta adresi için hesap varsa parola sıfırlama bağlantısı gönderildi.");
+    } catch {
+      setError("Parola sıfırlama servisine şu anda ulaşılamıyor.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[hsl(var(--bg-primary))] px-6">
+    <main className="flex min-h-screen items-center justify-center bg-[hsl(var(--bg-primary))] px-6 py-12">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[hsl(var(--accent))] text-xl font-bold text-white">L</div>
           <h1 className="text-2xl font-semibold text-[hsl(var(--text-primary))]">Legal AI Platform</h1>
           <p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">Türk Hukuku + AİHM · Kaynak-doğrulamalı analiz ortamı</p>
+          <p className="mt-1 text-xs text-[hsl(var(--text-muted))]">E-posta ve parola ile güvenli erişim</p>
         </div>
 
         <div className="plasma-card p-8">
-          <button onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3.5 text-sm font-medium text-gray-800 transition hover:bg-gray-100 disabled:opacity-60">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-            </svg>
-            {loading ? "Yönlendiriliyor…" : "Google ile Giriş Yap"}
-          </button>
-          {error && <p className="mt-4 text-center text-sm text-[hsl(var(--danger))]">{error}</p>}
-          <p className="mt-6 text-center text-xs text-[hsl(var(--text-muted))]">Giriş sonrası yönetici onayı gerekir.<br />Onaylanmadan platforma erişim yoktur.</p>
+          <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl border border-[hsl(var(--border))] p-1">
+            <button
+              type="button"
+              onClick={() => { setMode("login"); setError(null); setNotice(null); }}
+              className={`rounded-lg px-3 py-2 text-sm transition ${mode === "login" ? "bg-[hsl(var(--accent))] text-white" : "text-[hsl(var(--text-secondary))]"}`}
+              aria-pressed={mode === "login"}
+            >
+              Giriş yap
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode("register"); setError(null); setNotice(null); }}
+              className={`rounded-lg px-3 py-2 text-sm transition ${mode === "register" ? "bg-[hsl(var(--accent))] text-white" : "text-[hsl(var(--text-secondary))]"}`}
+              aria-pressed={mode === "register"}
+            >
+              Hesap oluştur
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <label className="block text-sm text-[hsl(var(--text-secondary))]">
+              E-posta
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-2 w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--bg-primary))] px-4 py-3 text-sm text-[hsl(var(--text-primary))] outline-none focus:border-[hsl(var(--accent))]"
+              />
+            </label>
+
+            <label className="block text-sm text-[hsl(var(--text-secondary))]">
+              Parola
+              <input
+                type="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={8}
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-2 w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--bg-primary))] px-4 py-3 text-sm text-[hsl(var(--text-primary))] outline-none focus:border-[hsl(var(--accent))]"
+              />
+            </label>
+
+            {mode === "register" && (
+              <label className="block text-sm text-[hsl(var(--text-secondary))]">
+                Parola tekrarı
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="mt-2 w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--bg-primary))] px-4 py-3 text-sm text-[hsl(var(--text-primary))] outline-none focus:border-[hsl(var(--accent))]"
+                />
+              </label>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex w-full items-center justify-center rounded-xl bg-[hsl(var(--accent))] px-4 py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "İşleniyor…" : mode === "login" ? "E-posta ile giriş yap" : "Hesap oluştur"}
+            </button>
+          </form>
+
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={handlePasswordReset}
+              disabled={busy}
+              className="mt-4 w-full text-center text-xs text-[hsl(var(--accent))] underline disabled:opacity-60"
+            >
+              Parolamı unuttum
+            </button>
+          )}
+
+          {error && <p role="alert" className="mt-4 text-sm text-[hsl(var(--danger))]">{error}</p>}
+          {notice && <p role="status" className="mt-4 text-sm text-[hsl(var(--text-secondary))]">{notice}</p>}
+
+          <p className="mt-6 text-center text-xs leading-5 text-[hsl(var(--text-muted))]">
+            Yeni hesaplar, veritabanındaki yönetici allowlist kuralına göre oluşturulur. Allowlist dışında kalan hesapların erişimi yönetici onayına bağlıdır.
+          </p>
         </div>
       </div>
     </main>
