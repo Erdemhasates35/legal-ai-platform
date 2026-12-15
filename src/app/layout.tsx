@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Legal AI Platform | Türk Hukuku + AİHM",
-  description: "Kaynak-doğrulamalı hukuk araştırma ve doğrulama platformu – Yargıtay, Danıştay, AYM ve AİHM kaynakları. Google giriş + Admin onayı + Free/Pro++ katmanlar."
+  description: "Kaynak-doğrulamalı hukuk araştırma ve doğrulama platformu – Yargıtay, Danıştay, AYM ve AİHM kaynakları. E-posta/parola girişi, yönetici onayı ve Free/Pro++ katmanlar."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
