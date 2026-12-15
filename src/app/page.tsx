@@ -6,11 +6,11 @@ export default function HomePage() {
       <div className="text-center">
         <h1 className="text-4xl font-bold tracking-tight text-[hsl(var(--text-primary))] sm:text-5xl">Legal AI Platform</h1>
         <p className="mt-4 text-lg text-[hsl(var(--text-secondary))]">Kaynak-Doğrulamalı · Akademik Çalışma · Baro & Avukat Odaklı</p>
-        <p className="mt-2 text-sm text-[hsl(var(--text-muted))]">Türk Hukuku + AİHM · Google Giriş · Admin Onayı · Free / Pro++</p>
+        <p className="mt-2 text-sm text-[hsl(var(--text-muted))]">Türk Hukuku + AİHM · E-posta ve Parola · Yönetici Onayı · Free / Pro++</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <Link href="/auth/login" className="plasma-button px-8 py-3 text-base">Google ile Giriş Yap</Link>
+        <Link href="/auth/login" className="plasma-button px-8 py-3 text-base">E-posta ile Giriş Yap / Kayıt Ol</Link>
         <Link href="/dashboard" className="rounded-lg border border-[hsl(var(--border))] px-8 py-3 text-base text-[hsl(var(--text-secondary))] transition hover:border-[hsl(var(--border-strong))] hover:text-[hsl(var(--text-primary))]">Dashboard’a Git</Link>
       </div>
 
