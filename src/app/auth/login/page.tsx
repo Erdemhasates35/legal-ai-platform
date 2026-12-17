@@ -24,6 +24,9 @@ export default function LoginPage() {
     if (params.get("password_updated") === "1") {
       setNotice("Parolanız güncellendi. Yeni parolanızla giriş yapabilirsiniz.");
     }
+    if (params.get("access") === "restricted") {
+      setError("Bu platforma yalnızca yetkili yönetici hesabı erişebilir. Yönetici e-posta adresinizi kontrol edin.");
+    }
     if (params.get("error")) {
       setError("E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.");
     }
