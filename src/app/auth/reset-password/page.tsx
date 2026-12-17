@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
+import { getAuthErrorMessage } from "@/lib/auth/error-message";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -35,15 +36,15 @@ export default function ResetPasswordPage() {
 
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
-        setError("Parola güncellenemedi. Yeni bir sıfırlama bağlantısı isteyin.");
+        setError(getAuthErrorMessage(updateError, "password_update"));
         return;
       }
 
       await supabase.auth.signOut({ scope: "local" });
       router.replace("/auth/login?password_updated=1");
       router.refresh();
-    } catch {
-      setError("Parola güncelleme servisine şu anda ulaşılamıyor.");
+    } catch (authError) {
+      setError(getAuthErrorMessage(authError, "password_update"));
     } finally {
       setBusy(false);
     }
