@@ -38,7 +38,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { profile, response } = await requireAdminApi();
+  const { response } = await requireAdminApi();
   if (response) return response;
 
   const body = (await request.json().catch(() => ({}))) as {
