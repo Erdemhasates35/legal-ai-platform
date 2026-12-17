@@ -10,7 +10,7 @@ export default function HomePage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <Link href="/auth/login" className="plasma-button px-8 py-3 text-base">E-posta ile Giriş Yap / Kayıt Ol</Link>
+        <Link href="/auth/login" className="plasma-button px-8 py-3 text-base">E-posta ile Giriş Yap</Link>
         <Link href="/dashboard" className="rounded-lg border border-[hsl(var(--border))] px-8 py-3 text-base text-[hsl(var(--text-secondary))] transition hover:border-[hsl(var(--border-strong))] hover:text-[hsl(var(--text-primary))]">Dashboard’a Git</Link>
       </div>
 
