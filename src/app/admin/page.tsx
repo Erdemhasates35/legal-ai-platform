@@ -143,7 +143,7 @@ export default async function AdminPage() {
           <div className="flex flex-col gap-2 border-b border-[hsl(var(--border))] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-semibold text-[hsl(var(--text-primary))]">Veritabanı envanteri</h2>
-              <p className="text-xs text-[hsl(var(--text-muted))]">Her satır Supabase'ten canlı sayılır; boş tablolar sıfır olarak gösterilir.</p>
+              <p className="text-xs text-[hsl(var(--text-muted))]">Her satır Supabase üzerinden canlı sayılır; boş tablolar sıfır olarak gösterilir.</p>
             </div>
             <span className="text-xs text-[hsl(var(--text-muted))]">Son sorgu: {generatedAt}</span>
           </div>
