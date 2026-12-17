@@ -10,26 +10,35 @@ export interface CurrentProfile {
   is_approved: boolean;
 }
 
+function isAllowedAdministrator(email: string | null | undefined) {
+  const allowedEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  return Boolean(allowedEmail && email?.trim().toLowerCase() === allowedEmail);
+}
+
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const supabase = await createServerClient();
   const {
-    data: { user }
+    data: { user },
+    error: userError,
   } = await supabase.auth.getUser();
-  if (!user) return null;
 
-  const { data } = await supabase
+  if (userError || !user || !isAllowedAdministrator(user.email)) return null;
+
+  const { data, error } = await supabase
     .from("profiles")
     .select("id,email,full_name,role,tier,is_approved")
     .eq("id", user.id)
     .maybeSingle();
 
-  return (data as CurrentProfile | null) ?? null;
+  if (error || !data || data.role !== "admin" || !data.is_approved) return null;
+  if (!isAllowedAdministrator(data.email)) return null;
+
+  return data as CurrentProfile;
 }
 
 export async function requireApprovedUser() {
   const profile = await getCurrentProfile();
-  if (!profile) redirect("/auth/login");
-  if (!profile.is_approved) redirect("/pending");
+  if (!profile) redirect("/auth/login?access=restricted");
   return profile;
 }
 
