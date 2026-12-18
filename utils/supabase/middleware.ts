@@ -1,12 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-function requiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing required Supabase environment variable: ${name}`);
-  return value;
-}
-
 /**
  * Single session refresh for the Next.js middleware.
  * Supabase SSR only writes rotated auth cookies inside getUser();
@@ -15,11 +9,21 @@ function requiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PU
  * https://supabase.com/docs/guides/auth/server-side/nextjs
  */
 export async function updateSession(request: NextRequest) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!supabaseUrl) {
+    throw new Error("Missing required Supabase environment variable: NEXT_PUBLIC_SUPABASE_URL");
+  }
+  if (!supabasePublishableKey) {
+    throw new Error("Missing required Supabase environment variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    requiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    requiredEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
+    supabaseUrl,
+    supabasePublishableKey,
     {
       cookies: {
         getAll() {

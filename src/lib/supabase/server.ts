@@ -1,17 +1,22 @@
 import { createServerClient as createSupabaseServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-
-function getRequiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing required Supabase environment variable: ${name}`);
-  return value;
-}
+import type { Database } from "@/types/database";
 
 export async function createServerClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!supabaseUrl) {
+    throw new Error("Missing required Supabase environment variable: NEXT_PUBLIC_SUPABASE_URL");
+  }
+  if (!supabasePublishableKey) {
+    throw new Error("Missing required Supabase environment variable: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  }
+
   const cookieStore = await cookies();
-  return createSupabaseServerClient(
-    getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    getRequiredEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
+  return createSupabaseServerClient<Database>(
+    supabaseUrl,
+    supabasePublishableKey,
     {
       cookies: {
         getAll() {

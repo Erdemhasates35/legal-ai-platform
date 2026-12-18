@@ -51,41 +51,52 @@ async function askProvider(input: string) {
   const openrouterModel = process.env.OPENROUTER_MODEL?.trim() || "openai/gpt-6-luna";
 
   if (openaiKey) {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + openaiKey },
-      body: JSON.stringify({
-        model: openaiModel,
-        instructions: "Akademik hukuk muhakemesi; provenans ve belirsizlik koruması.",
-        input,
-      }),
-    });
-    if (response.ok) {
-      const json = (await response.json()) as { output_text?: string };
-      return { provider: "openai", raw: json.output_text || "" };
+    try {
+      const response = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + openaiKey },
+        body: JSON.stringify({
+          model: openaiModel,
+          instructions: "Akademik hukuk muhakemesi; provenans ve belirsizlik koruması.",
+          input,
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (response.ok) {
+        const json = (await response.json()) as { output_text?: string };
+        if (json.output_text?.trim()) return { provider: "openai", raw: json.output_text };
+      }
+    } catch {
+      // Continue to the configured secondary provider.
     }
   }
 
   if (openrouterKey) {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + openrouterKey,
-        "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL || "https://legal-ai-platform-eta.vercel.app",
-        "X-Title": "Legal AI Platform",
-      },
-      body: JSON.stringify({
-        model: openrouterModel,
-        messages: [
-          { role: "system", content: "Akademik hukuk muhakemesi; provenans ve belirsizlik koruması." },
-          { role: "user", content: input },
-        ],
-      }),
-    });
-    if (response.ok) {
-      const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      return { provider: "openrouter", raw: json.choices?.[0]?.message?.content || "" };
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + openrouterKey,
+          "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL || "https://legal-ai-platform-eta.vercel.app",
+          "X-Title": "Legal AI Platform",
+        },
+        body: JSON.stringify({
+          model: openrouterModel,
+          messages: [
+            { role: "system", content: "Akademik hukuk muhakemesi; provenans ve belirsizlik koruması." },
+            { role: "user", content: input },
+          ],
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (response.ok) {
+        const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        const content = json.choices?.[0]?.message?.content?.trim();
+        if (content) return { provider: "openrouter", raw: content };
+      }
+    } catch {
+      // The caller records a degraded deterministic run instead of fabricating an AI result.
     }
   }
 
@@ -119,22 +130,33 @@ export async function POST(request: Request) {
     supabase.from("simulation_agents").select("*").eq("session_id", session.id).order("order_index"),
   ]);
 
-  if (!p.data || !ag.data?.length) return NextResponse.json({ error: "SIMULATION_DATA_INCOMPLETE" }, { status: 409 });
+  const queryResults = [p, pa, ev, st, cl, de, reqs, ei, qq, lr, pr, ag];
+  const queryErrors = queryResults.filter((result) => result.error);
+  if (queryErrors.length > 0) {
+    return NextResponse.json(
+      { error: "SIMULATION_DOSSIER_LOAD_FAILED", details: queryErrors.map((result) => result.error?.code ?? "QUERY_ERROR") },
+      { status: 503 },
+    );
+  }
+  if (!p.data || !ag.data?.length) {
+    return NextResponse.json({ error: "SIMULATION_DATA_INCOMPLETE" }, { status: 409 });
+  }
 
-  await supabase.from("simulation_sessions").update({ status: "running", started_at: new Date().toISOString() }).eq("id", session.id);
+  const startResult = await supabase.from("simulation_sessions").update({ status: "running", started_at: new Date().toISOString() }).eq("id", session.id);
+  if (startResult.error) return NextResponse.json({ error: "SIMULATION_START_FAILED" }, { status: 503 });
 
   const dossier = {
     proceeding: p.data,
-    participants: pa.data,
-    events: ev.data,
-    statements: st.data,
-    claims: cl.data,
-    defences: de.data,
-    requests: reqs.data,
-    evidence: ei.data,
-    questions: qq.data,
-    rules: lr.data,
-    precedents: pr.data,
+    participants: pa.data ?? [],
+    events: ev.data ?? [],
+    statements: st.data ?? [],
+    claims: cl.data ?? [],
+    defences: de.data ?? [],
+    requests: reqs.data ?? [],
+    evidence: ei.data ?? [],
+    questions: qq.data ?? [],
+    rules: lr.data ?? [],
+    precedents: pr.data ?? [],
   };
 
   const prior: any[] = [];
@@ -180,7 +202,7 @@ export async function POST(request: Request) {
     }
 
     const judge = prior.find((x) => x.role === "Türk Hakimi") || prior[prior.length - 1];
-    await supabase.from("simulation_decisions").insert({
+    const decisionResult = await supabase.from("simulation_decisions").insert({
       proceeding_id: session.proceeding_id,
       session_id: session.id,
       decision_type: degraded ? "degraded_integrity_check" : "simulation",
@@ -192,14 +214,17 @@ export async function POST(request: Request) {
       created_by: profile.id,
       is_final: false,
     });
+    if (decisionResult.error) throw new Error(decisionResult.error.message);
 
-    await supabase.from("simulation_sessions").update({
+    const completionResult = await supabase.from("simulation_sessions").update({
       status: degraded ? "degraded" : "completed",
       completed_at: new Date().toISOString(),
     }).eq("id", session.id);
+    if (completionResult.error) throw new Error(completionResult.error.message);
 
     if (!degraded) {
-      await supabase.from("proceedings").update({ status: "simulated", updated_at: new Date().toISOString() }).eq("id", session.proceeding_id);
+      const proceedingResult = await supabase.from("proceedings").update({ status: "simulated", updated_at: new Date().toISOString() }).eq("id", session.proceeding_id);
+      if (proceedingResult.error) throw new Error(proceedingResult.error.message);
     }
 
     return NextResponse.json({

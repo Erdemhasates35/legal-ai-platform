@@ -134,7 +134,9 @@ export async function POST(request: Request) {
         id: edge.id,
         sourceId: edge.source_id,
         targetId: edge.target_id,
-        citationType: edge.citation_type,
+        citationType: (["onay", "bozma", "atif", "karsit", "diger"].includes(edge.citation_type)
+          ? edge.citation_type
+          : "diger") as PrecedentEdge["citationType"],
         weight: Number(edge.weight ?? 0),
       }));
       citationRank = rankCitationGraph(edges);
@@ -177,7 +179,9 @@ export async function POST(request: Request) {
       id: edge.id,
       sourceId: edge.source_id,
       targetId: edge.target_id,
-      citationType: edge.citation_type,
+      citationType: (["onay", "bozma", "atif", "karsit", "diger"].includes(edge.citation_type)
+          ? edge.citation_type
+          : "diger") as PrecedentEdge["citationType"],
       weight: Number(edge.weight ?? 0),
     }));
     citationRank = rankCitationGraph(edges);
