@@ -1,13 +1,22 @@
 # Legal AI Platform – Türk Hukuku + AİHM (ECHR)
 
-**Kaynak-doğrulamali LegalTech platformu**  
+**Kaynak-doğrulamalı LegalTech platformu**  
 Turkish Law + European Court of Human Rights research and verification workspace.
 
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Vercel](https://img.shields.io/badge/Deployed-Vercel-black)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub Actions](https://github.com/Erdemhasates35/legal-ai-platform/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Erdemhasates35/legal-ai-platform/actions/workflows/quality.yml)
+![Vercel](https://img.shields.io/badge/Production-Vercel-black)
 ![Sponsors](https://img.shields.io/badge/Sponsors-GitHub-pink)
 
-## Platform ilkesi
+## Live demo / Canlı demo
+
+- **Production application:** https://legal-ai-platform-mes8.vercel.app/
+- **Source repository:** https://github.com/Erdemhasates35/legal-ai-platform
+- **Vercel project:** https://vercel.com/erdemhasates-quantum-nexus/legal-ai-platform-mes8
+
+The production alias above was verified as attached to a READY Vercel production deployment. The separate `legal-ai-platform` Vercel project has a resource-provisioning failure on its latest deployment; it is not represented here as the active demo.
+
+## Platform ilkesi / Platform principle
 
 Platformun doğrulama çekirdeği **fail-closed source provenance** yaklaşımı kullanır. Bir hukuki iddia doğrulanmış sonuç olarak işaretlenmeden önce:
 
@@ -20,7 +29,9 @@ Platformun doğrulama çekirdeği **fail-closed source provenance** yaklaşımı
 
 Bu nedenle kaynaklandırılmamış veya doğrulanamayan bir iddia doğrulanmış hukuki sonuç olarak sunulmaz.
 
-## Mevcut modüller
+The verification pipeline rejects claims without registered, active, and valid source references. It does not convert unsupported model output into a verified legal conclusion.
+
+## Mevcut modüller / Current modules
 
 - E-posta/parola ile Supabase Auth ve Supabase SSR oturumu.
 - Admin onayı ve ilk yönetici bootstrap akışı.
@@ -31,38 +42,52 @@ Bu nedenle kaynaklandırılmamış veya doğrulanamayan bir iddia doğrulanmış
 - Kaynak kimliği zorunluluğu ve yapılandırılmış ret nedenleri.
 - Pro++ citation graph sıralaması.
 - Pro++ source-gated consortium ve analiz endpoint'i.
-- GitHub Actions kalite kapısı: lint, typecheck, doğrulama testleri ve build.
+- GitHub Actions kalite kapısı: lint, typecheck ve doğrulama testleri.
 - Pro-Plasma koyu kurumsal arayüz.
 
-## Önemli sınır
+## Önemli sınır / Important limitation
 
 “Zero hallucination” burada mutlak bir matematiksel/evrensel garanti olarak kullanılmaz. Teknik olarak garanti edilen özellik, **doğrulanmamış çıktının doğrulanmış hukuki sonuç olarak kabul edilmemesidir**. Hukuki yorumun nihai değerlendirmesi profesyonel kullanıcıya aittir.
+
+“Zero hallucination” is not claimed as an absolute guarantee. The enforceable contract is that unverified output cannot be represented as a verified legal conclusion. Final legal interpretation remains with the qualified professional user.
+
+## Akademik konum / Academic positioning
+
+**TR:** Araştırma ekseni; Türk hukuku ve AİHM kararları için deontik kural gösterimi, kaynak kökeni (provenance), atıf grafı modelleme ve denetlenebilir hukuki iddia doğrulamasıdır. Akademik sonuçlar; ölçülebilir veri kümeleri, karşılaştırmalı taban çizgileri, ablation deneyleri ve yeniden üretilebilir değerlendirme protokolleriyle yayımlanmalıdır.
+
+**EN:** The research track covers deontic rule representation, source provenance, citation-graph modeling, and auditable claim verification for Turkish law and ECHR decisions. Research claims should be supported by measurable datasets, comparative baselines, ablation studies, and reproducible evaluation protocols.
 
 ## Sponsorship & Support
 
 Support the development of verified Turkish Legal AI infrastructure:
 
 - **GitHub Sponsors**: [Sponsor this project](https://github.com/sponsors/Erdemhasates35)
-- Tiers fund: source provenance maintenance, Yargıtay/Danıştay/AYM data pipelines, academic verification tooling, and production hosting.
+- Sponsorship funds source-provenance maintenance, Yargıtay/Danıştay/AYM data pipelines, academic verification tooling, and production hosting.
 
-## Hızlı başlangıç
+## Hızlı başlangıç / Quick start
 
 ```bash
 git clone https://github.com/Erdemhasates35/legal-ai-platform.git
 cd legal-ai-platform
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-Gerekli ortam değişkenleri:
+Gerekli ortam değişkenleri / Required environment variables:
 
 ```text
 NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# Optional legacy compatibility:
 NEXT_PUBLIC_SUPABASE_ANON_KEY
 SUPABASE_SERVICE_ROLE_KEY
 ADMIN_BOOTSTRAP_EMAIL
+OPENAI_API_KEY
+OPENROUTER_API_KEY
 ```
+
+The service-role key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
 
 ## Supabase
 
@@ -71,25 +96,22 @@ ADMIN_BOOTSTRAP_EMAIL
 - Giriş e-posta/parola ile Supabase Auth üzerinden yapılır; Google OAuth bu sürümde kullanılmaz.
 - `legal-files` bucket'ı private olmalıdır.
 
-## Test ve kalite
+## Test ve kalite / Tests and quality
 
 ```bash
+npm ci
 npm run lint
 npm run typecheck
 npm test
 npm run build
 ```
 
-## Canlı bağlantılar
+GitHub Actions runs lint, typecheck, and contract/verification tests. Vercel performs the production build and deployment.
 
-- GitHub: https://github.com/Erdemhasates35/legal-ai-platform
-- Vercel proje alanı: https://vercel.com/erdemhasates-quantum-nexus/legal-ai-platform
-- Vercel production domain: https://legal-ai-platform-erdemhasates-quantum-nexus.vercel.app
-
-## Hukuki kaynaklar
+## Hukuki kaynaklar / Legal sources
 
 UYAP'ın resmi sistemi ve UDF/karar hizmetleri Adalet Bakanlığı UYAP altyapısı üzerinden sağlanır. Platform, kullanıcı tarafından yüklenen belgeleri ve uygulamaya kaydedilmiş kaynak kayıtlarını provenance zincirinde tutar; resmi UYAP hesabı yerine geçmez.
 
-## Lisans
+## Lisans / License
 
 MIT – Akademik ve ticari kullanım serbesttir (atıf şartıyla).
