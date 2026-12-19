@@ -53,6 +53,8 @@ The verification pipeline rejects claims without registered, active, and valid s
 
 ## Akademik konum / Academic positioning
 
+- [Deontic Legal Verification & Citation-Graph GNN Research Protocol](docs/research/DEONTIC_CITATION_GNN_PROTOCOL_20261219.md) — typed legal graph schema, temporal validity, R-GCN baselines, evaluation metrics, ablations, and reproducibility contract.
+
 **TR:** Araştırma ekseni; Türk hukuku ve AİHM kararları için deontik kural gösterimi, kaynak kökeni (provenance), atıf grafı modelleme ve denetlenebilir hukuki iddia doğrulamasıdır. Akademik sonuçlar; ölçülebilir veri kümeleri, karşılaştırmalı taban çizgileri, ablation deneyleri ve yeniden üretilebilir değerlendirme protokolleriyle yayımlanmalıdır.
 
 **EN:** The research track covers deontic rule representation, source provenance, citation-graph modeling, and auditable claim verification for Turkish law and ECHR decisions. Research claims should be supported by measurable datasets, comparative baselines, ablation studies, and reproducible evaluation protocols.
