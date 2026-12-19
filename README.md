@@ -22,7 +22,7 @@ Bu nedenle kaynaklandırılmamış veya doğrulanamayan bir iddia doğrulanmış
 
 ## Mevcut modüller
 
-- Google OAuth + Supabase SSR oturumu.
+- E-posta/parola ile Supabase Auth ve Supabase SSR oturumu.
 - Admin onayı ve ilk yönetici bootstrap akışı.
 - Free ve Pro++ (`private`) yetkilendirme katmanları.
 - Özel Supabase Storage alanında kullanıcıya bağlı PDF/DOC/DOCX/UDF yükleme.
@@ -68,7 +68,7 @@ ADMIN_BOOTSTRAP_EMAIL
 
 - Mevcut temel şema: `supabase/schema.sql`
 - Güvenlik migration'ı: `supabase/migrations/20260916_security_hardening.sql`
-- Google OAuth Supabase Auth üzerinden yapılandırılır.
+- Giriş e-posta/parola ile Supabase Auth üzerinden yapılır; Google OAuth bu sürümde kullanılmaz.
 - `legal-files` bucket'ı private olmalıdır.
 
 ## Test ve kalite
