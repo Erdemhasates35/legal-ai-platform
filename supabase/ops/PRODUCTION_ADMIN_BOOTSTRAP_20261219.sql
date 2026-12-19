@@ -6,13 +6,10 @@
 -- Does NOT create or change any password. Auth is Supabase Auth only.
 -- =====================================================================
 
--- 1) Ensure allowlist contains the owner email (idempotent)
-INSERT INTO private.admin_bootstrap_allowlist (email, enabled)
-VALUES ('sema.erdem35@gmail.com', true)
-ON CONFLICT (email) DO UPDATE SET enabled = true;
+-- 1) Promote the existing Auth user and map the owner to the existing
+--    private.admin_allowlist table. The legacy
+--    private.admin_bootstrap_allowlist table is not part of this schema.
 
--- 2) If the owner has already signed in via Google / email Auth,
---    promote that Auth user to sole admin.
 DO $promote$
 DECLARE
   owner_email text := 'sema.erdem35@gmail.com';
@@ -25,11 +22,9 @@ BEGIN
   LIMIT 1;
 
   IF owner_id IS NULL THEN
-    RAISE NOTICE 'Owner has not signed in yet. Sign in once with % via the app, then re-run this script.', owner_email;
-    RETURN;
+    RAISE EXCEPTION 'OWNER_AUTH_USER_NOT_FOUND: sign in once with % via Supabase Auth, then rerun this script.', owner_email;
   END IF;
 
-  -- Allowlist mapping
   INSERT INTO private.admin_allowlist (user_id, email, enabled)
   VALUES (owner_id, lower(owner_email), true)
   ON CONFLICT (user_id) DO UPDATE
@@ -37,7 +32,6 @@ BEGIN
         enabled = true,
         updated_at = now();
 
-  -- Profile elevation
   UPDATE public.profiles
   SET role = 'admin',
       is_approved = true,
@@ -45,7 +39,10 @@ BEGIN
       approved_by = owner_id
   WHERE id = owner_id;
 
-  -- Demote every other elevated account (single-owner discipline)
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'OWNER_PROFILE_NOT_FOUND: Auth user exists but public.profiles row is missing.';
+  END IF;
+
   UPDATE public.profiles
   SET role = 'pending',
       is_approved = false,
@@ -68,7 +65,7 @@ BEGIN
 END
 $promote$;
 
--- 3) Verification queries (read-only)
+-- 2) Verification queries (read-only)
 SELECT email, role, is_approved, approved_at
 FROM public.profiles
 WHERE lower(email) = 'sema.erdem35@gmail.com';
