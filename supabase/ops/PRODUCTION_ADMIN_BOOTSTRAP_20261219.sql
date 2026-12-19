@@ -6,9 +6,9 @@
 -- Does NOT create or change any password. Auth is Supabase Auth only.
 -- =====================================================================
 
--- 1) Promote the existing Auth user and map the owner to the existing
---    private.admin_allowlist table. The legacy
---    private.admin_bootstrap_allowlist table is not part of this schema.
+-- Promote the existing Auth user and map the owner to the existing
+-- private.admin_allowlist table. This schema has no
+-- private.admin_bootstrap_allowlist table and approval_logs has no note column.
 
 DO $promote$
 DECLARE
@@ -51,21 +51,20 @@ BEGIN
   WHERE id <> owner_id
     AND (role = 'admin' OR is_approved = true);
 
-  INSERT INTO public.approval_logs (user_id, action, old_value, new_value, performed_by, note)
+  INSERT INTO public.approval_logs (user_id, action, old_value, new_value, performed_by)
   VALUES (
     owner_id,
     'production_owner_bootstrap',
     'pending',
     'admin',
-    owner_id,
-    '2026-12-19 production single-owner activation for income/prestige pipeline'
+    owner_id
   );
 
   RAISE NOTICE 'Owner % elevated to sole admin (user_id=%).', owner_email, owner_id;
 END
 $promote$;
 
--- 2) Verification queries (read-only)
+-- Verification queries (read-only)
 SELECT email, role, is_approved, approved_at
 FROM public.profiles
 WHERE lower(email) = 'sema.erdem35@gmail.com';
