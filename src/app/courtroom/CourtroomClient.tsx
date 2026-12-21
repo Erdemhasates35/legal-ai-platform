@@ -78,7 +78,7 @@ export default function CourtroomClient() {
   }
 
   return (
-    <main className="min-h-screen bg-[hsl(var(--bg-primary))] px-6 py-10 text-[hsl(var(--text-primary))]">
+    <div className="mx-auto w-full max-w-7xl space-y-8 text-[hsl(var(--text-primary))]">
       <div className="mx-auto max-w-7xl space-y-8">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))]">
@@ -128,16 +128,24 @@ export default function CourtroomClient() {
 
         {result && (
           <section className="plasma-card p-6">
-            <h2 className="font-semibold">Simülasyon tamamlandı</h2>
+            <h2 className="font-semibold">{result.status === "degraded" ? "Kısmi AI / deterministik güvenli mod" : "Çok ajanlı AI simülasyonu tamamlandı"}</h2>
             <p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">
               Proceeding: {result.proceeding?.id} · Oturum: {result.session_id} · Tur: {result.turns}
             </p>
+            <p className="mt-2 text-xs text-[hsl(var(--text-muted))]">
+              Sağlayıcı: {result.provider || "doğrulanamadı"} · Durum: {result.providerStatus || result.status} · Geri dönüş turu: {result.fallbackTurns ?? 0}
+            </p>
+            {result.status === "degraded" && (
+              <p className="mt-3 rounded-lg border border-[hsl(var(--border))] p-3 text-sm text-[hsl(var(--text-secondary))]">
+                Bazı ajanlar gerçek model yanıtı yerine deterministik bütünlük kontrolü kullandı. Bu turlar AI görüşü değildir ve hukuki sonuç olarak sunulmaz.
+              </p>
+            )}
             <p className="mt-4 text-xs text-[hsl(var(--text-muted))]">
               Bu çıktı gerçek mahkeme kararı değildir; dosya verileri ve rol-temelli simülasyon muhakemesidir.
             </p>
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }
