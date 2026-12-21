@@ -155,11 +155,11 @@ const HTML_ENTITIES: Record<string, string> = {
 function decodeHtmlEntity(_match: string, entity: string): string {
   if (entity.startsWith("#x") || entity.startsWith("#X")) {
     const code = Number.parseInt(entity.slice(2), 16);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : " ";
+    return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
   }
   if (entity.startsWith("#")) {
     const code = Number.parseInt(entity.slice(1), 10);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : " ";
+    return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
   }
   return HTML_ENTITIES[entity] ?? " ";
 }
