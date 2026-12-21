@@ -154,7 +154,7 @@ export function HudocResearch() {
                 {item.applicationNumbers.length > 0 && <p className="mt-1 text-xs text-[hsl(var(--text-muted))]">Başvuru no: {item.applicationNumbers.join(", ")}</p>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {item.articles.map((value) => <span key={value} className="rounded bg-[hsl(var(--bg-elevated))] px-2 py-1 text-[10px] text-[hsl(var(--text-secondary))]">Madde {value}</span>)}
-                  {item.respondentCodes.map((value) => <span key={value} className="rounded bg-[hsl(var(--bg-elevated))] px-2 py-1 text-[10px] text-[hsl(var(--text-secondary))]}>{value}</span>)}
+                  {item.respondentCodes.map((value) => <span key={value} className="rounded bg-[hsl(var(--bg-elevated))] px-2 py-1 text-[10px] text-[hsl(var(--text-secondary))]">{value}</span>)}
                 </div>
                 {item.conclusion && <p className="mt-3 text-xs leading-5 text-[hsl(var(--text-secondary))]">{item.conclusion}</p>}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
