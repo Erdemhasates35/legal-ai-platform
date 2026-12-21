@@ -8,7 +8,7 @@ export function CaseAnalyzerClient() {
   const [sourceId, setSourceId] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{
-    status: "verified" | "source_linked" | "rejected";
+    status: "verified" | "source_linked" | "rule_linked" | "rejected";
     isValid: boolean;
     confidence: number;
     sourceIds: string[];
@@ -77,13 +77,13 @@ export function CaseAnalyzerClient() {
 
       const verified = Boolean(json.verified ?? v?.isValid);
       setResult({
-        status: json.verificationStatus === "SOURCE_LINKED_UNVERIFIED" ? "source_linked" : verified ? "verified" : "rejected",
+        status: json.verificationStatus === "SOURCE_LINKED_UNVERIFIED" ? "source_linked" : json.verificationStatus === "RULE_LINKED_REVIEW_REQUIRED" ? "rule_linked" : verified ? "verified" : "rejected",
         isValid: verified,
         confidence: Number(v?.confidence ?? (json.verified ? 1 : 0)),
         sourceIds: json.sourceIds ?? v?.sourceIds ?? ids,
         messageTr:
           v?.messageTr ??
-          (json.verified ? "Kaynak bağlı doğrulama geçti." : "Doğrulama geçmedi."),
+          (json.verificationStatus === "RULE_LINKED_REVIEW_REQUIRED" ? "Yapısal kural kontrolü geçti; hukuki doğrulama için uzman incelemesi gerekli." : json.verified ? "Doğrulama geçti." : "Doğrulama geçmedi."),
         messageEn: v?.messageEn ?? json.evidencePolicy ?? "",
       });
 
