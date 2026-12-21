@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const body = (await request.json()) as { claim?: unknown; sourceIds?: unknown };
   const claim = typeof body.claim === "string" ? body.claim.trim() : "";
   const sourceIds = Array.isArray(body.sourceIds)
-    ? body.sourceIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    ? Array.from(new Set(body.sourceIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0).map((value) => value.trim())))
     : [];
 
   if (!claim) {
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   // 1) Yüklenen belgeler (user_files) — asıl source_id kaynağı
   const { data: fileRows, error: fileError } = await supabase
     .from("user_files")
-    .select("id,original_name,user_id")
+    .select("id")
     .in("id", sourceIds)
     .eq("user_id", profile.id);
 
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
 
   const foundFileIds = new Set((fileRows ?? []).map((f) => f.id));
 
-  // 2) Opsiyonel deontik kurallar (tablo yoksa veya boşsa sorun değil)
+  // 2) Registered deontic rules; lookup errors fail closed.
   let rules: DeonticRule[] = [];
   const { data: ruleRows, error: ruleError } = await supabase
     .from("deontic_rules")
