@@ -34,7 +34,9 @@ A verified legal claim must satisfy all of these gates:
 6. every deontic rule has a valid formal expression;
 7. the final analysis preserves the exact submitted source id set.
 
-A file in `user_files` establishes document provenance only. File registration, text extraction, metadata parsing, or a similarity score cannot independently produce a verified legal claim. The UI must label this state `SOURCE_LINKED_UNVERIFIED`.
+A file in `user_files` establishes document provenance only. File registration, text extraction, metadata parsing, or a similarity score cannot independently produce a verified legal claim. The UI labels this state `SOURCE_LINKED_UNVERIFIED`.
+
+The current deontic pipeline checks rule registration, active status, and a minimal formal-expression shape. It does not yet prove claim-to-rule entailment, temporal validity at the event date, or pinpoint correspondence to the official primary text. Therefore the API reports `RULE_LINKED_REVIEW_REQUIRED`, not `VERIFIED`, until those additional checks exist.
 
 Any failed gate produces a structured rejection. The system does not convert a failed verification into a positive legal conclusion.
 
