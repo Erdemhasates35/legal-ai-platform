@@ -12,7 +12,7 @@ export default async function ContractsPage() {
   const pro = hasEntitlement(profile.tier, "advancedCaseAnalysis");
   const supabase = await createServerClient();
   const { data: files } = pro ? await supabase.from("user_files").select("id,original_name,mime_type")
-    .eq("user_id", profile.id).in("mime_type", ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"])
+    .eq("user_id", profile.id).in("mime_type", ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/octet-stream"])
     .order("created_at", { ascending: false }).limit(50) : { data: [] };
 
   return (
