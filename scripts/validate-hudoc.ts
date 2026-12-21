@@ -47,4 +47,10 @@ assert.equal(extracted.text.includes("alert(1)"), false);
 assert.equal(extracted.text.includes("Article 8 & family life."), true);
 assert.equal(extractHudocText("<p>long text</p>", 4).truncated, true);
 
+const route = (await import("node:fs")).readFileSync(new URL("../src/app/api/research/hudoc/route.ts", import.meta.url), "utf8");
+assert.ok(route.includes("getCurrentProfile"), "HUDOC proxy must require an authenticated user.");
+assert.ok(route.includes("profile.is_approved"), "HUDOC proxy must require an approved user.");
+assert.ok(route.includes("Cache-Control"), "HUDOC responses must not enter shared caches.");
+assert.ok(route.includes("hudoc.echr.coe.int"), "The adapter must call the official HUDOC host.");
+
 console.log("HUDOC source adapter validation: PASS");
