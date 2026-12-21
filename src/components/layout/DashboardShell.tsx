@@ -6,6 +6,7 @@ const NAV_GROUPS = [
     { href: "/dashboard/files", label: "Belge Merkezi", tier: "free" as const },
     { href: "/dashboard/research", label: "Hukuki Araştırma", tier: "free" as const },
     { href: "/dashboard/drafting", label: "Yazım Stüdyosu", tier: "free" as const },
+    { href: "/dashboard/contracts", label: "Sözleşme Analizi", tier: "pro" as const },
     { href: "/dashboard/verification", label: "Kaynak Doğrulama", tier: "free" as const },
     { href: "/dashboard/precedents", label: "Emsal Grafı", tier: "pro" as const },
     { href: "/dashboard/analyzer", label: "Dava Analizi", tier: "pro" as const },
