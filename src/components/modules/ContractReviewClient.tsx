@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 type ContractFile = { id: string; original_name: string; mime_type: string | null };
@@ -31,7 +32,7 @@ export function ContractReviewClient({ files }: { files: ContractFile[] }) {
 
   return (
     <div className="space-y-5">
-      {files.length === 0 ? <section className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6"><h2 className="font-semibold text-[hsl(var(--text-primary))]">İncelenecek belge yok</h2><p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">Önce PDF, DOCX veya UDF sözleşmesini Belge Merkezi üzerinden yükleyin.</p><a href="/dashboard/files" className="mt-4 inline-flex text-sm font-semibold text-[hsl(var(--accent))]">Belge Merkezi →</a></section> : <>
+      {files.length === 0 ? <section className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6"><h2 className="font-semibold text-[hsl(var(--text-primary))]">İncelenecek belge yok</h2><p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">Önce PDF, DOCX veya UDF sözleşmesini Belge Merkezi üzerinden yükleyin.</p><Link href="/dashboard/files" className="mt-4 inline-flex text-sm font-semibold text-[hsl(var(--accent))]">Belge Merkezi →</Link></section> : <>
         <section className="flex flex-col gap-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 sm:flex-row"><div className="min-w-0 flex-1"><label htmlFor="contract-source" className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--text-muted))]">İncelenecek sözleşme</label><select id="contract-source" value={sourceId} onChange={(event) => { setSourceId(event.target.value); setResult(null); }} className="mt-2 w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--bg-tertiary))] px-3 py-3 text-sm text-[hsl(var(--text-primary))]">{files.map((file) => <option key={file.id} value={file.id}>{file.original_name}</option>)}</select></div><button type="button" onClick={analyze} disabled={loading || !sourceId} className="plasma-button self-end px-5 py-3 text-sm disabled:opacity-50">{loading ? "Metin çıkarılıyor…" : "Sözleşme maddelerini tara"}</button></section>
       </>}
       {error && <p role="alert" className="rounded-lg border border-[hsl(var(--danger))] p-4 text-sm text-[hsl(var(--danger))]">{error}</p>}
