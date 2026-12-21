@@ -67,6 +67,39 @@ export default function LoginPage() {
     }
   }
 
+  async function handleMagicLink() {
+    setError(null);
+    setNotice(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Giriş bağlantısı için önce yönetici e-posta adresinizi girin.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback?next=/dashboard`;
+      const { error: linkError } = await getBrowserClient().auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: redirectTo,
+          shouldCreateUser: false,
+        },
+      });
+
+      if (linkError) {
+        setError(getAuthErrorMessage(linkError, "login"));
+        return;
+      }
+
+      setNotice("Bu adres için mevcut bir hesap varsa tek kullanımlık giriş bağlantısı gönderildi. E-posta kutunuzu kontrol edin.");
+    } catch (authError) {
+      setError(getAuthErrorMessage(authError, "login"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handlePasswordReset() {
     setError(null);
     setNotice(null);
@@ -102,7 +135,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[hsl(var(--accent))] text-xl font-bold text-white">L</div>
           <h1 className="text-2xl font-semibold text-[hsl(var(--text-primary))]">Legal AI Platform</h1>
           <p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">Türk Hukuku + AİHM · Kaynak-doğrulamalı analiz ortamı</p>
-          <p className="mt-1 text-xs text-[hsl(var(--text-muted))]">Yönetici hesabı · E-posta ve parola ile güvenli erişim</p>
+          <p className="mt-1 text-xs text-[hsl(var(--text-muted))]">Yönetici hesabı · E-posta/parola veya tek kullanımlık bağlantı</p>
         </div>
 
         <div className="plasma-card p-8">
@@ -136,24 +169,35 @@ export default function LoginPage() {
               disabled={busy}
               className="flex w-full items-center justify-center rounded-xl bg-[hsl(var(--accent))] px-4 py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy ? "Giriş yapılıyor…" : "E-posta ile giriş yap"}
+              {busy ? "Giriş yapılıyor…" : "E-posta ve parola ile giriş yap"}
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={handlePasswordReset}
-            disabled={busy}
-            className="mt-4 w-full text-center text-xs text-[hsl(var(--accent))] underline disabled:opacity-60"
-          >
-            Parolamı unuttum
-          </button>
+          <div className="mt-4 grid gap-3">
+            <button
+              type="button"
+              onClick={handleMagicLink}
+              disabled={busy}
+              className="w-full rounded-xl border border-[hsl(var(--border))] px-4 py-3 text-center text-sm font-medium text-[hsl(var(--text-primary))] transition hover:border-[hsl(var(--accent))] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "İşleniyor…" : "E-posta ile giriş bağlantısı gönder"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePasswordReset}
+              disabled={busy}
+              className="w-full text-center text-xs text-[hsl(var(--accent))] underline disabled:opacity-60"
+            >
+              Parolamı unuttum / parola oluştur
+            </button>
+          </div>
 
           {error && <p role="alert" className="mt-4 text-sm text-[hsl(var(--danger))]">{error}</p>}
           {notice && <p role="status" className="mt-4 text-sm text-[hsl(var(--text-secondary))]">{notice}</p>}
 
           <p className="mt-6 text-center text-xs leading-5 text-[hsl(var(--text-muted))]">
-            Yeni hesap kaydı kapalıdır. Platforma yalnızca önceden yetkilendirilmiş yönetici hesabı erişebilir.
+            Yeni hesap kaydı kapalıdır. Giriş bağlantısı yalnızca mevcut yönetici hesabı için istenir; yeni kullanıcı oluşturulmaz.
           </p>
         </div>
       </div>
