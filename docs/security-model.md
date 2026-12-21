@@ -2,7 +2,7 @@
 
 ## Authentication
 
-- Google OAuth is the only interactive sign-in path.
+- Supabase email/password is the primary sign-in path; existing-user-only email OTP is available. Public signup and OAuth are disabled in the single-admin deployment.
 - Supabase SSR stores the session in cookies; server authorization uses the authenticated Supabase user, not a browser-supplied user id.
 - `/dashboard/*` and `/admin/*` are protected by middleware and server-side guards.
 - Approval is stored in `profiles.is_approved`; role is stored in `profiles.role`.
@@ -28,10 +28,13 @@ A verified legal claim must satisfy all of these gates:
 
 1. non-empty claim text;
 2. at least one `source_id`;
-3. every `source_id` exists in the source registry/query result;
-4. every source is active;
-5. every source has a valid formal deontic expression;
-6. the final analysis preserves the exact verified source id set.
+3. every submitted id resolves either to a file owned by the authenticated user or to a registered deontic rule;
+4. at least one registered deontic rule is present;
+5. every deontic rule is active;
+6. every deontic rule has a valid formal expression;
+7. the final analysis preserves the exact submitted source id set.
+
+A file in `user_files` establishes document provenance only. File registration, text extraction, metadata parsing, or a similarity score cannot independently produce a verified legal claim. The UI must label this state `SOURCE_LINKED_UNVERIFIED`.
 
 Any failed gate produces a structured rejection. The system does not convert a failed verification into a positive legal conclusion.
 
