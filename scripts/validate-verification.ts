@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { verifyClaim } from "../src/lib/verification/pipeline";
 
 const rules = [
@@ -36,5 +37,9 @@ const inactive = verifyClaim({
 });
 assert.equal(inactive.isValid, false);
 assert.equal(inactive.rejectedReason, "INACTIVE_SOURCE_ID");
+
+const analysisRoute = readFileSync(new URL("../src/app/api/analysis/route.ts", import.meta.url), "utf8");
+assert.ok(analysisRoute.includes('verificationStatus: "SOURCE_LINKED_UNVERIFIED"'), "File provenance alone must not mark a claim as verified.");
+assert.ok(analysisRoute.includes("File attachment establishes provenance only"), "The API must state the source-only boundary.");
 
 console.log("verification checks: PASS");
