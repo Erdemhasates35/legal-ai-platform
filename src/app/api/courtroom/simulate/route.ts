@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { createServerClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
@@ -24,12 +25,12 @@ function parseJson(value: string) {
 
 function isStructuredAssessment(value: unknown): value is {
   position: string;
-  key_findings: unknown[];
-  fact_assessment: unknown[];
-  contradictions: unknown[];
-  missing_evidence: unknown[];
-  legal_questions: unknown[];
-  sources_used: unknown[];
+  key_findings: Json[];
+  fact_assessment: Json[];
+  contradictions: Json[];
+  missing_evidence: Json[];
+  legal_questions: Json[];
+  sources_used: Json[];
 } {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
