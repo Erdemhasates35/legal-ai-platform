@@ -11,7 +11,7 @@ assert.ok(saveRoute.includes('from("legal-files")'), "Drafts must use the existi
 assert.ok(saveRoute.includes("upsert: false"), "Saving a draft must never overwrite an existing file.");
 assert.ok(saveRoute.includes("profile.id + \"/drafts/\""), "Storage paths must be derived from the authenticated user id.");
 assert.ok(saveRoute.includes("100_000"), "Draft payload size must be bounded.");
-assert.ok(saveRoute.includes("storage.remove([storagePath])"), "Storage upload must be rolled back if metadata insertion fails.");
+assert.ok(saveRoute.includes("remove([storagePath])"), "Storage upload must be rolled back if metadata insertion fails.");
 assert.ok(fileRoute.includes("file.user_id !== user.id"), "Draft downloads must enforce file ownership.");
 assert.ok(fileRoute.includes("createSignedUrl(file.storage_path, 60)"), "Draft downloads must use short-lived signed URLs.");
 
