@@ -77,7 +77,6 @@ export async function POST(request: Request) {
   }
 
   const foundFileIds = new Set((fileRows ?? []).map((f) => f.id));
-  const missingFiles = sourceIds.filter((id) => !foundFileIds.has(id));
 
   // 2) Opsiyonel deontik kurallar (tablo yoksa veya boşsa sorun değil)
   let rules: DeonticRule[] = [];
