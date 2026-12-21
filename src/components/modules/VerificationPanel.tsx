@@ -6,7 +6,7 @@
 
 interface VerificationPanelProps {
   isValid?: boolean;
-  status?: "verified" | "source_linked" | "rejected" | "pending";
+  status?: "verified" | "source_linked" | "rule_linked" | "rejected" | "pending";
   confidence?: number;
   sourceIds?: string[];
   messageTr?: string;
@@ -26,7 +26,7 @@ export function VerificationPanel({
   consensusScore
 }: VerificationPanelProps) {
   const effectiveStatus = status ?? (isValid ? "verified" : "pending");
-  const statusLabel = effectiveStatus === "verified" ? "Doğrulandı" : effectiveStatus === "source_linked" ? "Kaynak bağlı" : effectiveStatus === "rejected" ? "Doğrulanmadı" : "Bekliyor";
+  const statusLabel = effectiveStatus === "verified" ? "Doğrulandı" : effectiveStatus === "source_linked" ? "Kaynak bağlı" : effectiveStatus === "rule_linked" ? "Kural bağlı · İnceleme gerekli" : effectiveStatus === "rejected" ? "Doğrulanmadı" : "Bekliyor";
   const statusColor = effectiveStatus === "verified" ? "text-[hsl(var(--success))]" : effectiveStatus === "rejected" ? "text-[hsl(var(--danger))]" : "text-[hsl(var(--text-secondary))]";
   return (
     <section className="plasma-card overflow-hidden">
@@ -55,10 +55,10 @@ export function VerificationPanel({
         {/* Güven */}
         <div className="border-b border-[hsl(var(--border))] p-6 sm:border-b-0 sm:border-r">
           <p className="text-xs font-medium uppercase tracking-wider text-[hsl(var(--text-muted))]">
-            Güven Skoru
+            Kalibre Edilmiş Güven
           </p>
           <p className="mt-2 text-2xl font-semibold text-[hsl(var(--text-primary))]">
-            {(confidence * 100).toFixed(0)}%
+            {effectiveStatus === "verified" ? (confidence * 100).toFixed(0) + "%" : "—"}
           </p>
           {typeof consensusScore === "number" && (
             <p className="mt-2 text-xs text-[hsl(var(--text-muted))]">
