@@ -6,6 +6,7 @@
 
 interface VerificationPanelProps {
   isValid?: boolean;
+  status?: "verified" | "source_linked" | "rejected" | "pending";
   confidence?: number;
   sourceIds?: string[];
   messageTr?: string;
@@ -16,6 +17,7 @@ interface VerificationPanelProps {
 
 export function VerificationPanel({
   isValid = false,
+  status,
   confidence = 0,
   sourceIds = [],
   messageTr = "Henüz doğrulama yapılmadı.",
@@ -23,6 +25,9 @@ export function VerificationPanel({
   rejectedReason,
   consensusScore
 }: VerificationPanelProps) {
+  const effectiveStatus = status ?? (isValid ? "verified" : "pending");
+  const statusLabel = effectiveStatus === "verified" ? "Doğrulandı" : effectiveStatus === "source_linked" ? "Kaynak bağlı" : effectiveStatus === "rejected" ? "Doğrulanmadı" : "Bekliyor";
+  const statusColor = effectiveStatus === "verified" ? "text-[hsl(var(--success))]" : effectiveStatus === "rejected" ? "text-[hsl(var(--danger))]" : "text-[hsl(var(--text-secondary))]";
   return (
     <section className="plasma-card overflow-hidden">
       <div className="border-b border-[hsl(var(--border))] px-6 py-4">
@@ -38,11 +43,9 @@ export function VerificationPanel({
             Sonuç
           </p>
           <p
-            className={`mt-2 text-2xl font-semibold ${
-              isValid ? "text-[hsl(var(--success))]" : "text-[hsl(var(--danger))]"
-            }`}
+            className={"mt-2 text-2xl font-semibold " + statusColor}
           >
-            {isValid ? "Geçerli" : "Reddedildi"}
+            {statusLabel}
           </p>
           {rejectedReason && (
             <p className="mt-2 text-xs text-[hsl(var(--text-muted))]">{rejectedReason}</p>
