@@ -15,7 +15,8 @@
     "test:verification": "tsx scripts/validate-verification.ts",
     "test:production": "CI=true tsx scripts/validate-production.ts",
     "test:auth": "tsx scripts/validate-auth-contract.ts",
-    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth"
+    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:drafting",
+    "test:drafting": "tsx scripts/validate-drafting.ts"
   },
   "dependencies": {
     "@supabase/server": "^1.9.1",
