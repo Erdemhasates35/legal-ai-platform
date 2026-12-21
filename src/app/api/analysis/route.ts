@@ -171,12 +171,26 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    verified: true,
+    verified: false,
+    verificationStatus: "RULE_LINKED_REVIEW_REQUIRED",
     sourceIds,
-    verification: { ...verification, sourceIds },
-    verificationStatus: "VERIFIED",
+    verification: {
+      ...verification,
+      sourceIds,
+      confidence: 0,
+      messageTr: "Kaynak ve aktif deontik norm yapısal kontrolleri geçti. Ancak iddia-norm anlam bağı, olay tarihindeki yürürlük ve resmi metinden nokta atışı alıntı doğrulanmadığı için bu sonuç hukuken doğrulanmış kabul edilemez; uzman incelemesi gerekir.",
+      messageEn: "Source and active deontic-rule structure checks passed. Claim entailment, temporal validity, and pinpoint verification against the official text have not been completed; expert review is required.",
+    },
+    verificationChecks: {
+      sourceOwnership: true,
+      registeredDeonticRule: true,
+      activeRule: true,
+      formalExpression: true,
+      claimEntailment: "NOT_CHECKED",
+      temporalValidity: "NOT_CHECKED",
+      pinpointCitation: "NOT_CHECKED",
+    },
     citationRank,
-    evidencePolicy:
-      "Every source id must resolve to an owned file or registered deontic rule; at least one valid deontic rule is required for verified status.",
+    evidencePolicy: "Structural rule linkage only. Do not present this as a verified legal conclusion until claim entailment, temporal validity, and pinpoint official-source checks pass.",
   });
 }
