@@ -12,7 +12,8 @@ Updated: 2026-11-15
 
 ## Production invariants
 
-1. No claim is returned as “verified” unless all three gates pass.
+1. No claim is returned as “verified” unless source ownership/registry, active deontic-rule, and formal-expression gates pass.
+2. A stored document or generated `source_id` establishes provenance only; it is not a verified legal conclusion.
 2. Citation ranking is deterministic.
 3. No service-role key is required at runtime; RLS is the boundary.
 4. Output never claims to replace a lawyer, judge or court.
