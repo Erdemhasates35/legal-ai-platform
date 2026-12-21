@@ -12,7 +12,8 @@ const WORKFLOWS = [
   { number: "03", title: "Hukuki araştırma yap", detail: "Kayıtlı kararlar ve deontik normlar içinde ara.", href: "/dashboard/research", action: "Araştırma" },
   { number: "04", title: "Dava dosyasını çözümle", detail: "İddia, belge ve deontik kontrolü aynı akışta çalıştır.", href: "/dashboard/analyzer", action: "Dava Analizi" },
   { number: "05", title: "Delil zincirini incele", detail: "Delilleri, olayları ve beyanları kaynaklarına bağla.", href: "/dashboard/evidence", action: "Delil Yönetimi" },
-  { number: "06", title: "Çok yönlü inceleme yürüt", detail: "Altı uzman rolüyle adversarial Global Courtroom oturumu.", href: "/courtroom", action: "Courtroom" },
+  { number: "06", title: "Hukuki taslak oluştur", detail: "Dilekçe, cevap, istinaf ve sözleşme taslaklarını sürümlü kaydet.", href: "/dashboard/drafting", action: "Yazım Stüdyosu" },
+  { number: "07", title: "Çok yönlü inceleme yürüt", detail: "Altı uzman rolüyle adversarial Global Courtroom oturumu.", href: "/courtroom", action: "Courtroom" },
 ] as const;
 
 export default async function DashboardPage() {
