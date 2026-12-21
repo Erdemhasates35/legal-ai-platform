@@ -21,6 +21,9 @@ const dashboard = read("src/app/dashboard/page.tsx");
 const shell = read("src/components/layout/DashboardShell.tsx");
 
 assert.ok(login.includes(".auth.signInWithPassword("), "Supabase email/password sign-in must be present.");
+assert.ok(login.includes(".auth.signInWithOtp("), "Existing users must have a passwordless email sign-in option.");
+assert.ok(login.includes("shouldCreateUser: false"), "Passwordless sign-in must never create a new account.");
+assert.ok(login.includes("/auth/callback?next=/dashboard"), "Passwordless sign-in must return through the SSR PKCE callback.");
 assert.ok(login.includes(".auth.resetPasswordForEmail("), "Supabase password recovery must be present.");
 assert.ok(!login.includes(".auth.signUp("), "Public registration must remain disabled for the single-admin deployment.");
 assert.ok(!login.includes("signInWithOAuth") && !login.includes('provider: "google"'), "The interactive login page must not offer OAuth.");
@@ -47,4 +50,4 @@ assert.ok(dashboard.includes('.from("user_files")') && dashboard.includes('.from
 assert.ok(shell.includes("md:fixed") && shell.includes("overflow-x-auto"), "Workspace navigation must be usable on narrow screens.");
 assert.ok(middleware.includes("profile?.is_approved"), "The approval gate must remain enforced after authentication.");
 
-console.log("single-admin authentication, dashboard separation, and live-inventory contract checks: PASS");
+console.log("single-admin password, passwordless login, recovery, dashboard, and live-inventory contract checks: PASS");
