@@ -18,7 +18,7 @@ Domain/services: academic-verifier/consortium; auth/entitlements, error-message,
 CI: .github/workflows/quality.yml ve deploy.yml; scripts/validate-auth-contract.ts, validate-deontic.ts, validate-verification.ts, validate-production.ts.
 
 ## Supabase — doğru Legal AI projesi
-Doğru proje qxfvpcjvoiantjrkorsa; supabase2 hesap ve supabase6 bağlantılarında aynı proje. Primary hesabındaki oc ausuhwxvwbwcpbbzds Quantum Nexus Mesh projesidir; Legal AI değildir.
+Doğru proje qxfvpcjvoiantjrkorsa; supabase2 hesap ve supabase6 bağlantılarında aynı proje. Primary hesabındaki ocausuhwxvwbwcpbbzds Quantum Nexus Mesh projesidir; Legal AI değildir.
 - ACTIVE_HEALTHY; PostgreSQL 17.11; eu-central-1.
 - Remote migration history: 20261217062204 legal_ai_runtime_schema ve 20261217062252 legal_ai_security_performance (2 kayıt).
 - Repository supabase/migrations altında 10 SQL dosyası var. İlk sekiz eski migration remote history'de ayrı sürüm olarak görünmüyor; runtime schema ile uzlaştırılmadan tekrar çalıştırılmaz.
