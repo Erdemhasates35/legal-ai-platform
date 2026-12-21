@@ -22,6 +22,26 @@ function parseJson(value: string) {
   }
 }
 
+function isStructuredAssessment(value: unknown): value is {
+  position: string;
+  key_findings: unknown[];
+  fact_assessment: unknown[];
+  contradictions: unknown[];
+  missing_evidence: unknown[];
+  legal_questions: unknown[];
+  sources_used: unknown[];
+} {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.position === "string"
+    && Array.isArray(candidate.key_findings)
+    && Array.isArray(candidate.fact_assessment)
+    && Array.isArray(candidate.contradictions)
+    && Array.isArray(candidate.missing_evidence)
+    && Array.isArray(candidate.legal_questions)
+    && Array.isArray(candidate.sources_used);
+}
+
 function deterministicAssessment(dossier: any, agent: any) {
   const facts = [
     ["VERIFIED", dossier.statements.filter((x: any) => x.fact_status === "VERIFIED").length],
