@@ -41,5 +41,7 @@ assert.equal(inactive.rejectedReason, "INACTIVE_SOURCE_ID");
 const analysisRoute = readFileSync(new URL("../src/app/api/analysis/route.ts", import.meta.url), "utf8");
 assert.ok(analysisRoute.includes('verificationStatus: "SOURCE_LINKED_UNVERIFIED"'), "File provenance alone must not mark a claim as verified.");
 assert.ok(analysisRoute.includes("File attachment establishes provenance only"), "The API must state the source-only boundary.");
+assert.ok(analysisRoute.includes('verificationStatus: "RULE_LINKED_REVIEW_REQUIRED"'), "Structural rule matching must not be presented as substantive legal verification.");
+assert.ok(analysisRoute.includes('claimEntailment: "NOT_CHECKED"'), "Unperformed entailment checks must remain explicit.");
 
 console.log("verification checks: PASS");
