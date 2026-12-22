@@ -26,9 +26,11 @@ assert.equal(document.text.includes("alert(1)"), false);
 assert.equal(extractMevzuatDocument("<p>long text</p>", "5237", 4).truncated, true);
 
 const route = readFileSync(new URL("../src/app/api/research/mevzuat/route.ts", import.meta.url), "utf8");
+const adapter = readFileSync(new URL("../src/lib/legal-sources/mevzuat.ts", import.meta.url), "utf8");
 assert.ok(route.includes("getCurrentProfile"), "Mevzuat proxy must require an authenticated user.");
 assert.ok(route.includes("profile.is_approved"), "Mevzuat proxy must require an approved user.");
 assert.ok(route.includes("Cache-Control"), "Mevzuat responses must not enter shared caches.");
-assert.ok(route.includes("www.mevzuat.gov.tr"), "The adapter must call the official Turkish legislation portal.");
+assert.ok(route.includes("buildMevzuatIframeUrl"), "The route must use the official-source adapter.");
+assert.ok(adapter.includes("www.mevzuat.gov.tr"), "The adapter must target the official Turkish legislation portal.");
 
 console.log("Mevzuat source adapter validation: PASS");
