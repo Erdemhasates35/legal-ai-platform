@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { createServerClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
@@ -20,6 +21,26 @@ function parseJson(value: string) {
   } catch {
     return null;
   }
+}
+
+function isStructuredAssessment(value: unknown): value is {
+  position: string;
+  key_findings: Json[];
+  fact_assessment: Json[];
+  contradictions: Json[];
+  missing_evidence: Json[];
+  legal_questions: Json[];
+  sources_used: Json[];
+} {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.position === "string"
+    && Array.isArray(candidate.key_findings)
+    && Array.isArray(candidate.fact_assessment)
+    && Array.isArray(candidate.contradictions)
+    && Array.isArray(candidate.missing_evidence)
+    && Array.isArray(candidate.legal_questions)
+    && Array.isArray(candidate.sources_used);
 }
 
 function deterministicAssessment(dossier: any, agent: any) {
@@ -60,7 +81,7 @@ async function askProvider(input: string) {
           instructions: "Akademik hukuk muhakemesi; provenans ve belirsizlik koruması.",
           input,
         }),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(12000),
       });
       if (response.ok) {
         const json = (await response.json()) as { output_text?: string };
@@ -88,7 +109,7 @@ async function askProvider(input: string) {
             { role: "user", content: input },
           ],
         }),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(12000),
       });
       if (response.ok) {
         const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
@@ -162,6 +183,8 @@ export async function POST(request: Request) {
   const prior: any[] = [];
   let index = 0;
   let degraded = false;
+  let fallbackTurns = 0;
+  const providersUsed = new Set<string>();
   const agents = [...ag.data].sort((a, b) => (a.role_key === "judge_tr" ? 1 : b.role_key === "judge_tr" ? -1 : a.order_index - b.order_index));
 
   try {
@@ -179,13 +202,20 @@ export async function POST(request: Request) {
       ].join("\n\n");
 
       const modelResult = await askProvider(input);
-      const parsed = modelResult ? parseJson(modelResult.raw) : deterministicAssessment(dossier, agent);
-      if (!modelResult) degraded = true;
+      const candidate = modelResult ? parseJson(modelResult.raw) : null;
+      const parsed = candidate && isStructuredAssessment(candidate) ? candidate : null;
+      if (!parsed) {
+        degraded = true;
+        fallbackTurns += 1;
+      } else if (modelResult) {
+        providersUsed.add(modelResult.provider);
+      }
 
-      const position = parsed?.position || modelResult?.raw || "Yapılandırılmış değerlendirme üretilemedi.";
-      const sources = Array.isArray(parsed?.sources_used) ? parsed.sources_used : [];
-      const facts = Array.isArray(parsed?.fact_assessment) ? parsed.fact_assessment : [];
-      const contradictions = Array.isArray(parsed?.contradictions) ? parsed.contradictions : [];
+      const assessment = parsed ?? deterministicAssessment(dossier, agent);
+      const position = assessment.position;
+      const sources = assessment.sources_used;
+      const facts = assessment.fact_assessment;
+      const contradictions = assessment.contradictions;
 
       const insertResult = await supabase.from("simulation_turns").insert({
         session_id: session.id,
@@ -207,8 +237,8 @@ export async function POST(request: Request) {
       session_id: session.id,
       decision_type: degraded ? "degraded_integrity_check" : "simulation",
       outcome: degraded
-        ? "AI sağlayıcıları kullanılamadı; deterministik bütünlük kontrolü tamamlandı. Bu hukuki karar değildir."
-        : "Simülasyon değerlendirmesi; gerçek yargı kararı değildir.",
+        ? "AI sağlayıcı yanıtlarının bir bölümü kullanılamadı veya yapılandırılmış JSON üretmedi; deterministik güvenli geri dönüş uygulandı. Bu hukuki karar değildir."
+        : "Çok ajanlı AI simülasyon değerlendirmesi; gerçek yargı kararı değildir.",
       reasoning: judge?.position || "Sentez üretilemedi.",
       unresolved_questions: qq.data || [],
       created_by: profile.id,
@@ -230,7 +260,10 @@ export async function POST(request: Request) {
     return NextResponse.json({
       session_id: session.id,
       status: degraded ? "degraded" : "completed",
-      provider: degraded ? "deterministic-safe-mode" : "multi-provider",
+      provider: providersUsed.size > 0 ? Array.from(providersUsed).join(", ") : "deterministic-safe-mode",
+      providerStatus: degraded ? "degraded" : "active",
+      providersUsed: Array.from(providersUsed),
+      fallbackTurns,
       turns: index,
     });
   } catch (error) {

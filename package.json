@@ -15,7 +15,12 @@
     "test:verification": "tsx scripts/validate-verification.ts",
     "test:production": "CI=true tsx scripts/validate-production.ts",
     "test:auth": "tsx scripts/validate-auth-contract.ts",
-    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth"
+    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:drafting && npm run test:contracts && npm run test:courtroom && npm run test:hudoc && npm run test:mevzuat",
+    "test:drafting": "tsx scripts/validate-drafting.ts",
+    "test:contracts": "tsx scripts/validate-contracts.ts",
+    "test:courtroom": "tsx scripts/validate-courtroom.ts",
+    "test:hudoc": "tsx scripts/validate-hudoc.ts",
+    "test:mevzuat": "tsx scripts/validate-mevzuat.ts"
   },
   "dependencies": {
     "@supabase/server": "^1.9.1",
