@@ -1,5 +1,4 @@
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 import { extractDocumentText, type ExtractResult } from "./extract-text";
 
 export async function extractDocumentTextEnhanced(
@@ -37,6 +36,11 @@ export async function extractDocumentTextEnhanced(
 
   if (lower.endsWith(".pdf") || mimeType === "application/pdf" || buffer.slice(0, 5).toString() === "%PDF-") {
     try {
+      // pdf-parse loads pdfjs at module initialization. Keep it out of the
+      // route's cold-start path: some Vercel Node runtimes lack DOMMatrix.
+      // A runtime-specific import failure is caught below and uses the
+      // deterministic byte-stream extractor instead of crashing the API.
+      const { PDFParse } = await import("pdf-parse");
       const parser = new PDFParse({ data: buffer });
       const result = await parser.getText();
       await parser.destroy();
