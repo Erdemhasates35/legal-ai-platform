@@ -4,6 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import {
   rankPrivateProGraph,
   runPrivateProAblations,
+  selectPrivateProNeighborhood,
   type PrivateProNodeFeature,
 } from "@/lib/citation/private-pro-rgcn";
 import type { PrecedentEdge } from "@/types/legal";
@@ -47,29 +48,6 @@ function extractIds(value: unknown, allowed: Set<string>): string[] {
   return [...found].sort();
 }
 
-function selectNeighborhood(edges: any[], seedIds: string[], maxHops = 2): any[] {
-  const visited = new Set(seedIds);
-  let frontier = new Set(seedIds);
-  const selectedEdges = new Map<string, any>();
-  for (let hop = 0; hop < maxHops && frontier.size > 0; hop += 1) {
-    const nextFrontier = new Set<string>();
-    for (const edge of edges) {
-      if (!frontier.has(edge.source_id) && !frontier.has(edge.target_id)) continue;
-      selectedEdges.set(edge.id, edge);
-      if (!visited.has(edge.source_id)) {
-        visited.add(edge.source_id);
-        nextFrontier.add(edge.source_id);
-      }
-      if (!visited.has(edge.target_id)) {
-        visited.add(edge.target_id);
-        nextFrontier.add(edge.target_id);
-      }
-    }
-    frontier = nextFrontier;
-  }
-  return [...selectedEdges.values()];
-}
-
 function courtAuthority(courtType: string): number {
   switch (courtType.toLowerCase()) {
     case "yargitay":
@@ -97,6 +75,9 @@ function privateJson(data: unknown, status = 200) {
 export async function POST(request: Request) {
   const profile = await getCurrentProfile();
   if (!profile?.is_approved) return privateJson({ error: "APPROVAL_REQUIRED" }, 403);
+  if (process.env.PRIVATE_PRO_ENABLED !== "true") {
+    return privateJson({ error: "PRIVATE_PRO_DISABLED_UNTIL_SCHEMA_APPLIED" }, 503);
+  }
 
   const body = await request.json().catch(() => ({}));
   const sessionId = typeof body.session_id === "string" ? body.session_id.trim() : "";
@@ -199,7 +180,7 @@ export async function POST(request: Request) {
     if (typeof reference.case_id === "string") seedCaseIds.push(reference.case_id);
   }
   const uniqueSeedCaseIds = [...new Set(seedCaseIds)];
-  const relevantGraphEdges = selectNeighborhood(graphEdges, uniqueSeedCaseIds, 2);
+  const relevantGraphEdges = selectPrivateProNeighborhood(graphEdges, uniqueSeedCaseIds, 2);
   const relevantNodeIds = new Set(relevantGraphEdges.flatMap((edge: any) => [edge.source_id, edge.target_id]));
 
   const validatedCitations = [...new Set(turns.flatMap((turn: any) => extractIds(turn.cited_sources, allowedSourceIds)))].sort();
@@ -385,6 +366,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const profile = await getCurrentProfile();
   if (!profile?.is_approved) return privateJson({ error: "APPROVAL_REQUIRED" }, 403);
+  if (process.env.PRIVATE_PRO_ENABLED !== "true") {
+    return privateJson({ error: "PRIVATE_PRO_DISABLED_UNTIL_SCHEMA_APPLIED" }, 503);
+  }
 
   const body = await request.json().catch(() => ({}));
   const discoverySessionId = typeof body.discovery_session_id === "string"
