@@ -61,6 +61,8 @@ interface ScoringOptions {
   residual: boolean;
 }
 
+// Exploratory, uncalibrated priors only; these are not learned relation matrices
+// and must not be interpreted as legal hierarchy or precedential force.
 const RELATION_WEIGHTS: Record<PrivateProRelation, number> = {
   onay: 1.15,
   bozma: 1.2,
