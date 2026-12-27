@@ -194,10 +194,12 @@ export async function POST(request: Request) {
   for (const item of evidence) {
     if (typeof item.source_id === "string") allowedSourceIds.add(item.source_id);
   }
-  const seedCaseIds = [...new Set(references
-    .map((item: any) => item.case_id)
-    .filter((id: unknown): id is string => typeof id === "string"))];
-  const relevantGraphEdges = selectNeighborhood(graphEdges, seedCaseIds, 2);
+  const seedCaseIds: string[] = [];
+  for (const reference of references as Array<{ case_id?: unknown }>) {
+    if (typeof reference.case_id === "string") seedCaseIds.push(reference.case_id);
+  }
+  const uniqueSeedCaseIds = [...new Set(seedCaseIds)];
+  const relevantGraphEdges = selectNeighborhood(graphEdges, uniqueSeedCaseIds, 2);
   const relevantNodeIds = new Set(relevantGraphEdges.flatMap((edge: any) => [edge.source_id, edge.target_id]));
 
   const validatedCitations = [...new Set(turns.flatMap((turn: any) => extractIds(turn.cited_sources, allowedSourceIds)))].sort();
@@ -325,10 +327,14 @@ export async function POST(request: Request) {
     }, 503);
   }
 
-  const caseIds = [...new Set(references.map((item: any) => item.case_id).filter((id: unknown): id is string => typeof id === "string"))];
+  const caseIds: string[] = [];
+  for (const reference of references as Array<{ case_id?: unknown }>) {
+    if (typeof reference.case_id === "string") caseIds.push(reference.case_id);
+  }
+  const uniqueCaseIds = [...new Set(caseIds)];
   const caseById = new Map(cases.map((item: any) => [item.id, item]));
   const asOfDate = new Date().toISOString().slice(0, 10);
-  const temporalRows = caseIds.flatMap((caseId) => {
+  const temporalRows = uniqueCaseIds.flatMap((caseId) => {
     const item = caseById.get(caseId) as any;
     if (!item) return [];
     return [{
