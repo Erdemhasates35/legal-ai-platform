@@ -50,6 +50,40 @@ export interface PrivateProAblationReport {
   academicNote: string;
 }
 
+export interface PrivateProGraphRecord {
+  id: string;
+  source_id: string;
+  target_id: string;
+}
+
+/** Select only observed edges within the requested undirected neighborhood radius. */
+export function selectPrivateProNeighborhood<T extends PrivateProGraphRecord>(
+  edges: T[],
+  seedIds: string[],
+  maxHops = 2,
+): T[] {
+  const visited = new Set(seedIds);
+  let frontier = new Set(seedIds);
+  const selected = new Map<string, T>();
+  for (let hop = 0; hop < Math.max(0, maxHops) && frontier.size > 0; hop += 1) {
+    const next = new Set<string>();
+    for (const edge of edges) {
+      if (!frontier.has(edge.source_id) && !frontier.has(edge.target_id)) continue;
+      selected.set(edge.id, edge);
+      if (!visited.has(edge.source_id)) {
+        visited.add(edge.source_id);
+        next.add(edge.source_id);
+      }
+      if (!visited.has(edge.target_id)) {
+        visited.add(edge.target_id);
+        next.add(edge.target_id);
+      }
+    }
+    frontier = next;
+  }
+  return [...selected.values()];
+}
+
 interface ScoringOptions {
   hops: number;
   relationWeights: boolean;
