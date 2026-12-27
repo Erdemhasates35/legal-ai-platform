@@ -133,7 +133,7 @@ export async function POST(request: Request) {
     discovery = data;
   }
 
-  const [turnsResult, agentsResult, refsResult, evidenceResult, edgesResult, casesResult] = await Promise.all([
+  const [turnsResult, agentsResult, refsResult, evidenceResult] = await Promise.all([
     db.from("simulation_turns")
       .select("id,turn_index,position,cited_sources,fact_assessment,contradiction_flags,agent_id")
       .eq("session_id", simulation.id)
@@ -143,19 +143,15 @@ export async function POST(request: Request) {
       .eq("session_id", simulation.id),
     db.from("precedent_refs")
       .select("source_id,case_id,citation_type")
-      .eq("proceeding_id", proceeding.id),
+      .eq("proceeding_id", proceeding.id)
+      .limit(1000),
     db.from("evidence_items")
       .select("source_id,title,fact_status")
-      .eq("proceeding_id", proceeding.id),
-    db.from("precedents")
-      .select("id,source_id,target_id,citation_type,weight")
-      .limit(5000),
-    db.from("cases")
-      .select("id,court_type,decision_date,metadata")
-      .limit(5000),
+      .eq("proceeding_id", proceeding.id)
+      .limit(1000),
   ]);
 
-  const readErrors = [turnsResult, agentsResult, refsResult, evidenceResult, edgesResult, casesResult]
+  const readErrors = [turnsResult, agentsResult, refsResult, evidenceResult]
     .filter((result) => result.error);
   if (readErrors.length) return privateJson({ error: "PRIVATE_PRO_SOURCE_LOAD_FAILED" }, 503);
 
@@ -164,8 +160,6 @@ export async function POST(request: Request) {
   const agentById = new Map(agents.map((agent: any) => [agent.id, agent]));
   const references = refsResult.data ?? [];
   const evidence = evidenceResult.data ?? [];
-  const cases = casesResult.data ?? [];
-  const graphEdges = edgesResult.data ?? [];
 
   const allowedSourceIds = new Set<string>();
   for (const ref of references) {
@@ -175,13 +169,67 @@ export async function POST(request: Request) {
   for (const item of evidence) {
     if (typeof item.source_id === "string") allowedSourceIds.add(item.source_id);
   }
+
   const seedCaseIds: string[] = [];
   for (const reference of references as Array<{ case_id?: unknown }>) {
     if (typeof reference.case_id === "string") seedCaseIds.push(reference.case_id);
   }
   const uniqueSeedCaseIds = [...new Set(seedCaseIds)];
-  const relevantGraphEdges = selectPrivateProNeighborhood(graphEdges, uniqueSeedCaseIds, 2);
-  const relevantNodeIds = new Set(relevantGraphEdges.flatMap((edge: any) => [edge.source_id, edge.target_id]));
+  const boundedSeedIds = uniqueSeedCaseIds.slice(0, 100);
+  const edgeFilter = (ids: string[]) =>
+    "source_id.in.(" + ids.join(",") + "),target_id.in.(" + ids.join(",") + ")";
+
+  const firstEdgesResult = boundedSeedIds.length
+    ? await db.from("precedents")
+        .select("id,source_id,target_id,citation_type,weight")
+        .or(edgeFilter(boundedSeedIds))
+        .limit(5000)
+    : { data: [], error: null };
+  if (firstEdgesResult.error) return privateJson({ error: "PRIVATE_PRO_GRAPH_LOAD_FAILED" }, 503);
+
+  const firstEdges = firstEdgesResult.data ?? [];
+  const firstNodeIds = new Set<string>(boundedSeedIds);
+  for (const edge of firstEdges) {
+    firstNodeIds.add(edge.source_id);
+    firstNodeIds.add(edge.target_id);
+  }
+
+  const allFirstHopNodes = [...firstNodeIds].filter((id) => !boundedSeedIds.includes(id));
+  const secondHopIds = allFirstHopNodes.slice(0, 250);
+  const secondEdgesResult = secondHopIds.length
+    ? await db.from("precedents")
+        .select("id,source_id,target_id,citation_type,weight")
+        .or(edgeFilter(secondHopIds))
+        .limit(5000)
+    : { data: [], error: null };
+  if (secondEdgesResult.error) return privateJson({ error: "PRIVATE_PRO_GRAPH_LOAD_FAILED" }, 503);
+
+  const edgeById = new Map<string, any>();
+  for (const edge of [...firstEdges, ...(secondEdgesResult.data ?? [])]) edgeById.set(edge.id, edge);
+  const graphEdges = [...edgeById.values()];
+  const relevantGraphEdges = selectPrivateProNeighborhood(graphEdges, boundedSeedIds, 2);
+  const relevantNodeIds = new Set<string>(boundedSeedIds);
+  for (const edge of relevantGraphEdges) {
+    relevantNodeIds.add(edge.source_id);
+    relevantNodeIds.add(edge.target_id);
+  }
+
+  const allRelevantNodeIds = [...relevantNodeIds];
+  const caseIdsToLoad = allRelevantNodeIds.slice(0, 1000);
+  const casesResult = caseIdsToLoad.length
+    ? await db.from("cases")
+        .select("id,court_type,decision_date,metadata")
+        .in("id", caseIdsToLoad)
+        .limit(1000)
+    : { data: [], error: null };
+  if (casesResult.error) return privateJson({ error: "PRIVATE_PRO_CASE_LOAD_FAILED" }, 503);
+
+  const cases = casesResult.data ?? [];
+  const graphTruncated = uniqueSeedCaseIds.length > 100
+    || firstEdges.length >= 5000
+    || allFirstHopNodes.length > 250
+    || (secondEdgesResult.data ?? []).length >= 5000
+    || allRelevantNodeIds.length > 1000;
 
   const validatedCitations = [...new Set(turns.flatMap((turn: any) => extractIds(turn.cited_sources, allowedSourceIds)))].sort();
   const softStatus = simulation.status === "completed" && validatedCitations.length > 0
@@ -346,8 +394,8 @@ export async function POST(request: Request) {
     opinions: opinionRows,
     rgcn: {
       ...rgcn,
-      graphTruncated: graphEdges.length >= 5000 || cases.length >= 5000,
-      seedCaseCount: seedCaseIds.length,
+      graphTruncated,
+      seedCaseCount: uniqueSeedCaseIds.length,
       neighborhoodHops: 2,
       ablations,
       temporalValidity: "not_established",
