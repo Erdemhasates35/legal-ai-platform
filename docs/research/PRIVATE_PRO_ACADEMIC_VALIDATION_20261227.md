@@ -62,7 +62,7 @@ GitHub Actions results for this new commit must be inspected separately. Previou
 ## Deployment gates
 
 1. Apply the migration to Supabase project `qxfvpcjvoiantjrkorsa` only after confirming the intended connected Supabase account; two connected accounts currently expose the same project.
-2. Run post-migration table, policy, index, trigger, and RPC checks against the live database.
+2. The API is disabled by default. Set `PRIVATE_PRO_ENABLED=true` only after the migration succeeds and the post-migration table, policy, index, trigger, and RPC checks pass.
 3. Verify the Private Pro API using the authenticated owner and a non-owner/admin test identity. No cross-user record may be returned.
 4. Verify the PostHog project selection before writing its token or enabling event capture. The connected project currently named `Default project` (project 365533) lists Legal AI among its app URLs, but token installation still requires explicit confirmation.
 5. Production model inference remains unavailable while provider secrets are empty. The deterministic fallback must remain visibly degraded and must not be labeled as a model-generated legal opinion.
