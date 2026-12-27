@@ -63,6 +63,11 @@ assert.ok(migration.includes("set_discovery_soft_continued"), "Soft continuation
 assert.ok(api.includes("selectPrivateProNeighborhood(graphEdges, boundedSeedIds, 2)"), "Graph ranking must be scoped to the proceeding's observed two-hop precedent neighborhood.");
 assert.ok(api.includes('process.env.PRIVATE_PRO_ENABLED !== "true"'), "Private Pro must stay disabled until its database migration is applied.");
 assert.ok(api.includes("SOURCE_PROVENANCE_ONLY"));
+assert.ok(api.includes("temporalScore: 0"), "Unverified temporal validity must not boost ranking.");
+assert.ok(api.includes("jurisdictionMatch: 0"), "Unverified jurisdiction must not boost ranking.");
+const simulationApi = read("src/app/api/courtroom/simulate/route.ts");
+assert.ok(simulationApi.includes("SESSION_ACCESS_DENIED"), "Simulation route must enforce session ownership.");
+assert.ok(simulationApi.includes("created_by !== profile.id"), "Simulation route must reject another user\u2019s session.");
 assert.ok(api.includes("temporalValidity: \"not_established\""));
 assert.ok(api.includes("score_delta: 0"));
 assert.ok(!api.includes("src-demo-"), "Synthetic source IDs are forbidden.");
