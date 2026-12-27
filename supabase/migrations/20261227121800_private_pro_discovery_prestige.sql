@@ -388,9 +388,16 @@ AS $function$
 DECLARE
   v_user_id uuid;
 BEGIN
-  v_user_id := COALESCE(NEW.user_id, OLD.user_id);
+  IF TG_OP = 'DELETE' THEN
+    v_user_id := OLD.user_id;
+  ELSE
+    v_user_id := NEW.user_id;
+  END IF;
   PERFORM private.refresh_discovery_leaderboard(v_user_id);
-  RETURN COALESCE(NEW, OLD);
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
 END
 $function$;
 
@@ -441,3 +448,16 @@ $function$;
 
 REVOKE ALL ON FUNCTION private.set_discovery_soft_continued(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.set_discovery_soft_continued(uuid) TO authenticated;
+
+ 
+CREATE OR REPLACE FUNCTION public.set_discovery_soft_continued(p_discovery_session_id uuid)
+RETURNS boolean
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $function$
+  SELECT private.set_discovery_soft_continued(p_discovery_session_id)
+$function$;
+
+REVOKE ALL ON FUNCTION public.set_discovery_soft_continued(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_discovery_soft_continued(uuid) TO authenticated;
