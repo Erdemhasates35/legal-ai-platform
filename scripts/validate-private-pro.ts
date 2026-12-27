@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rankPrivateProGraph, runPrivateProAblations } from "../src/lib/citation/private-pro-rgcn";
+import { rankPrivateProGraph, runPrivateProAblations, selectPrivateProNeighborhood } from "../src/lib/citation/private-pro-rgcn";
 import type { PrecedentEdge } from "../src/types/legal";
 
 const edges: PrecedentEdge[] = [
@@ -8,6 +8,14 @@ const edges: PrecedentEdge[] = [
   { id: "edge-2", sourceId: "case-b", targetId: "case-c", citationType: "onay", weight: 0.9 },
   { id: "edge-3", sourceId: "case-a", targetId: "case-c", citationType: "karsit", weight: 0.4 },
 ];
+const neighborhood = selectPrivateProNeighborhood([
+  { id: "a-b", source_id: "a", target_id: "b" },
+  { id: "b-c", source_id: "b", target_id: "c" },
+  { id: "c-d", source_id: "c", target_id: "d" },
+  { id: "x-y", source_id: "x", target_id: "y" },
+], ["a"], 2);
+assert.deepEqual(neighborhood.map((edge) => edge.id).sort(), ["a-b", "b-c"]);
+
 const features = [
   { id: "case-a", courtAuthority: 0.8, temporalScore: 0.5, jurisdictionMatch: 0.5, reviewStatus: 0 },
   { id: "case-b", courtAuthority: 1, temporalScore: 0.5, jurisdictionMatch: 0.5, reviewStatus: 1 },
@@ -52,7 +60,8 @@ for (const table of tables) {
 }
 assert.ok(migration.includes("private.can_access_session"), "Existing session ownership guard must be reused.");
 assert.ok(migration.includes("set_discovery_soft_continued"), "Soft continuation must be persisted through a scoped RPC.");
-assert.ok(api.includes("selectNeighborhood(graphEdges, uniqueSeedCaseIds, 2)"), "Graph ranking must be scoped to the proceeding's observed two-hop precedent neighborhood.");
+assert.ok(api.includes("selectPrivateProNeighborhood(graphEdges, uniqueSeedCaseIds, 2)"), "Graph ranking must be scoped to the proceeding's observed two-hop precedent neighborhood.");
+assert.ok(api.includes('process.env.PRIVATE_PRO_ENABLED !== "true"'), "Private Pro must stay disabled until its database migration is applied.");
 assert.ok(api.includes("SOURCE_PROVENANCE_ONLY"));
 assert.ok(api.includes("temporalValidity: \"not_established\""));
 assert.ok(api.includes("score_delta: 0"));
