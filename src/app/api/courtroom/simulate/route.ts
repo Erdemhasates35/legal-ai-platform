@@ -133,8 +133,15 @@ export async function POST(request: Request) {
   if (!sessionId) return NextResponse.json({ error: "SESSION_ID_REQUIRED" }, { status: 422 });
 
   const supabase = await createServerClient();
-  const { data: session } = await supabase.from("simulation_sessions").select("id,proceeding_id").eq("id", sessionId).single();
-  if (!session) return NextResponse.json({ error: "UNKNOWN_SESSION" }, { status: 404 });
+  const { data: session, error: sessionError } = await supabase
+    .from("simulation_sessions")
+    .select("id,proceeding_id,created_by")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (sessionError || !session) return NextResponse.json({ error: "UNKNOWN_SESSION" }, { status: 404 });
+  if (session.created_by !== profile.id && profile.role !== "admin") {
+    return NextResponse.json({ error: "SESSION_ACCESS_DENIED" }, { status: 403 });
+  }
 
   const [p, pa, ev, st, cl, de, reqs, ei, qq, lr, pr, ag] = await Promise.all([
     supabase.from("proceedings").select("*").eq("id", session.proceeding_id).single(),
