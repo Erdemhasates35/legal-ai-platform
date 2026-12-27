@@ -48,23 +48,24 @@ function extractIds(value: unknown, allowed: Set<string>): string[] {
 }
 
 function selectNeighborhood(edges: any[], seedIds: string[], maxHops = 2): any[] {
-  const selectedNodes = new Set(seedIds);
+  const visited = new Set(seedIds);
+  let frontier = new Set(seedIds);
   const selectedEdges = new Map<string, any>();
-  for (let hop = 0; hop < maxHops; hop += 1) {
-    let changed = false;
+  for (let hop = 0; hop < maxHops && frontier.size > 0; hop += 1) {
+    const nextFrontier = new Set<string>();
     for (const edge of edges) {
-      if (!selectedNodes.has(edge.source_id) && !selectedNodes.has(edge.target_id)) continue;
-      if (!selectedEdges.has(edge.id)) selectedEdges.set(edge.id, edge);
-      if (!selectedNodes.has(edge.source_id)) {
-        selectedNodes.add(edge.source_id);
-        changed = true;
+      if (!frontier.has(edge.source_id) && !frontier.has(edge.target_id)) continue;
+      selectedEdges.set(edge.id, edge);
+      if (!visited.has(edge.source_id)) {
+        visited.add(edge.source_id);
+        nextFrontier.add(edge.source_id);
       }
-      if (!selectedNodes.has(edge.target_id)) {
-        selectedNodes.add(edge.target_id);
-        changed = true;
+      if (!visited.has(edge.target_id)) {
+        visited.add(edge.target_id);
+        nextFrontier.add(edge.target_id);
       }
     }
-    if (!changed) break;
+    frontier = nextFrontier;
   }
   return [...selectedEdges.values()];
 }
