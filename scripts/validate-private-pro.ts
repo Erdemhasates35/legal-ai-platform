@@ -52,6 +52,7 @@ for (const table of tables) {
 }
 assert.ok(migration.includes("private.can_access_session"), "Existing session ownership guard must be reused.");
 assert.ok(migration.includes("set_discovery_soft_continued"), "Soft continuation must be persisted through a scoped RPC.");
+assert.ok(api.includes("selectNeighborhood(graphEdges, seedCaseIds, 2)"), "Graph ranking must be scoped to the proceeding's observed two-hop precedent neighborhood.");
 assert.ok(api.includes("SOURCE_PROVENANCE_ONLY"));
 assert.ok(api.includes("temporalValidity: \"not_established\""));
 assert.ok(api.includes("score_delta: 0"));
