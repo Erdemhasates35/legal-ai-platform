@@ -48,23 +48,6 @@ function extractIds(value: unknown, allowed: Set<string>): string[] {
   return [...found].sort();
 }
 
-function courtAuthority(courtType: string): number {
-  switch (courtType.toLowerCase()) {
-    case "yargitay":
-    case "danistay":
-    case "aym":
-      return 1;
-    case "aihm":
-      return 0.95;
-    case "idare":
-      return 0.7;
-    case "asliye":
-      return 0.55;
-    default:
-      return 0.5;
-  }
-}
-
 function privateJson(data: unknown, status = 200) {
   return NextResponse.json(data, {
     status,
@@ -280,9 +263,11 @@ export async function POST(request: Request) {
     const metadata = item.metadata && typeof item.metadata === "object" ? item.metadata : {};
     return {
       id: item.id,
-      courtAuthority: courtAuthority(item.court_type ?? "other"),
-      temporalScore: 0.5,
-      jurisdictionMatch: 0.5,
+      // No jurisdiction-specific authority, temporal-validity or jurisdiction labels
+      // have been verified yet. Unknown signals must not receive invented neutral boosts.
+      courtAuthority: 0,
+      temporalScore: 0,
+      jurisdictionMatch: 0,
       reviewStatus: metadata.human_reviewed === true ? 1 : 0,
     };
   });
