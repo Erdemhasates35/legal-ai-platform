@@ -47,6 +47,28 @@ function extractIds(value: unknown, allowed: Set<string>): string[] {
   return [...found].sort();
 }
 
+function selectNeighborhood(edges: any[], seedIds: string[], maxHops = 2): any[] {
+  const selectedNodes = new Set(seedIds);
+  const selectedEdges = new Map<string, any>();
+  for (let hop = 0; hop < maxHops; hop += 1) {
+    let changed = false;
+    for (const edge of edges) {
+      if (!selectedNodes.has(edge.source_id) && !selectedNodes.has(edge.target_id)) continue;
+      if (!selectedEdges.has(edge.id)) selectedEdges.set(edge.id, edge);
+      if (!selectedNodes.has(edge.source_id)) {
+        selectedNodes.add(edge.source_id);
+        changed = true;
+      }
+      if (!selectedNodes.has(edge.target_id)) {
+        selectedNodes.add(edge.target_id);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return [...selectedEdges.values()];
+}
+
 function courtAuthority(courtType: string): number {
   switch (courtType.toLowerCase()) {
     case "yargitay":
@@ -171,7 +193,11 @@ export async function POST(request: Request) {
   for (const item of evidence) {
     if (typeof item.source_id === "string") allowedSourceIds.add(item.source_id);
   }
-  for (const item of cases) allowedSourceIds.add(item.id);
+  const seedCaseIds = [...new Set(references
+    .map((item: any) => item.case_id)
+    .filter((id: unknown): id is string => typeof id === "string"))];
+  const relevantGraphEdges = selectNeighborhood(graphEdges, seedCaseIds, 2);
+  const relevantNodeIds = new Set(relevantGraphEdges.flatMap((edge: any) => [edge.source_id, edge.target_id]));
 
   const validatedCitations = [...new Set(turns.flatMap((turn: any) => extractIds(turn.cited_sources, allowedSourceIds)))].sort();
   const softStatus = simulation.status === "completed" && validatedCitations.length > 0
@@ -210,7 +236,7 @@ export async function POST(request: Request) {
     };
   });
 
-  const edges: PrecedentEdge[] = graphEdges.map((edge: any) => ({
+  const edges: PrecedentEdge[] = relevantGraphEdges.map((edge: any) => ({
     id: edge.id,
     sourceId: edge.source_id,
     targetId: edge.target_id,
@@ -218,7 +244,7 @@ export async function POST(request: Request) {
     weight: Number(edge.weight ?? 0),
   }));
 
-  const features: PrivateProNodeFeature[] = cases.map((item: any) => {
+  const features: PrivateProNodeFeature[] = cases.filter((item: any) => relevantNodeIds.has(item.id)).map((item: any) => {
     const metadata = item.metadata && typeof item.metadata === "object" ? item.metadata : {};
     return {
       id: item.id,
@@ -333,6 +359,8 @@ export async function POST(request: Request) {
     rgcn: {
       ...rgcn,
       graphTruncated: graphEdges.length >= 5000 || cases.length >= 5000,
+      seedCaseCount: seedCaseIds.length,
+      neighborhoodHops: 2,
       ablations,
       temporalValidity: "not_established",
     },
