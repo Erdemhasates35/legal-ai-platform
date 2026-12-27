@@ -18,7 +18,7 @@ Private Pro is an additive extension of the existing Legal AI proceeding and sim
 
 ## Graph method disclosure
 
-`private-pro-rgcn.ts` implements deterministic relation-aware message passing over the existing `precedents` and `cases` records. It uses observed edge IDs, relation labels, weights, court type metadata, and explicit neutral priors where temporal validity or jurisdiction is unknown.
+`private-pro-rgcn.ts` implements deterministic relation-aware message passing over the existing `precedents` and `cases` records. It is scoped to the proceeding's observed precedent-reference seeds and their two-hop neighborhood. It uses observed edge IDs, relation labels, weights, exploratory uncalibrated relation/court-type priors, and explicit neutral priors where temporal validity or jurisdiction is unknown. These priors are not learned relation matrices and do not encode a definitive legal hierarchy.
 
 This is **not a trained R-GCN**. It has no learned relation matrices, training loop, optimizer, labeled legal corpus, held-out test set, or calibrated probability. The method is exposed as `rgcn_heuristic` and versioned `rgcn-heuristic-v1`. The UI and persistence schema explicitly disclose this boundary.
 
