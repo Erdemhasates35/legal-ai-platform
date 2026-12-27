@@ -84,7 +84,10 @@ export default function CourtroomClient() {
         });
         const privatePayload = await privateResponse.json();
         if (!privateResponse.ok) {
-          setPrivateProError(privatePayload.error || "Private Pro kayıt katmanı tamamlanamadı.");
+          const message = privatePayload.error === "PRIVATE_PRO_DISABLED_UNTIL_SCHEMA_APPLIED"
+            ? "Private Pro, Supabase migration ve canlı güvenlik kontrolleri tamamlanana kadar güvenli biçimde devre dışıdır."
+            : privatePayload.error || "Private Pro kayıt katmanı tamamlanamadı.";
+          setPrivateProError(message);
         } else {
           setPrivatePro(privatePayload);
         }
