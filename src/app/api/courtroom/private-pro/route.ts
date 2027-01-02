@@ -98,6 +98,9 @@ export async function POST(request: Request) {
     return privateJson({ error: "PROCEEDING_ACCESS_DENIED" }, 403);
   }
 
+  if (simulation.created_by && proceeding.created_by && simulation.created_by !== proceeding.created_by) {
+    return privateJson({ error: "SESSION_PROCEEDING_OWNER_MISMATCH" }, 409);
+  }
   const discoveryOwnerId = simulation.created_by ?? proceeding.created_by;
   if (!discoveryOwnerId) return privateJson({ error: "DISCOVERY_OWNER_REQUIRED" }, 409);
   if (existing && existing.user_id !== discoveryOwnerId) {
