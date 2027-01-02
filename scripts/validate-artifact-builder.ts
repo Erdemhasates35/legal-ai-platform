@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildLegalArtifact } from "../src/lib/legal/artifact-builder";
+import { buildLegalArtifact, type ArtifactBuildOptions } from "../src/lib/legal/artifact-builder";
 import type { ComplianceRule } from "../src/lib/legal/cross-regime-compliance";
 
 const makeRule = (overrides: Partial<ComplianceRule> = {}): ComplianceRule => ({
@@ -67,7 +67,7 @@ const rules = [
   }),
 ];
 
-const options = { asOfDate: "2027-01-02", context: "data_processing" as const, regimes: ["TR_KVKK", "EU_GDPR"] as const, rules };
+const options: ArtifactBuildOptions = { asOfDate: "2027-01-02", context: "data_processing", regimes: ["TR_KVKK", "EU_GDPR"], rules };
 const artifact = buildLegalArtifact(source, options);
 assert.equal(artifact.schemaVersion, "legal-production-artifact.v1");
 assert.equal(artifact.methodology, "deterministic-composite-analysis");
