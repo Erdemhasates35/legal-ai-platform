@@ -39,7 +39,7 @@ export function ArtifactWorkbench(){
     {error&&<p role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
     {notice&&<p role="status" className="mt-3 rounded-lg border border-emerald-400/25 bg-emerald-400/10 p-3 text-xs text-emerald-100">{notice}</p>}
    </section>
-   <section className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5">
+   <section aria-live="polite" className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5">
     <p className="text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--accent))]">02 / OUTPUT</p><h2 className="mt-2 text-lg font-semibold text-[hsl(var(--text-primary))]">Üretim dosyası</h2>
     {!artifact?<div className="mt-5 flex min-h-[340px] flex-col items-center justify-center rounded-xl border border-dashed border-[hsl(var(--border-strong))] p-6 text-center"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-violet-300/20 bg-violet-300/10 text-2xl text-violet-100">✧</div><p className="mt-4 text-sm font-semibold text-[hsl(var(--text-primary))]">Kanıt izli analiz dosyası bekliyor</p><p className="mt-2 max-w-sm text-xs leading-6 text-[hsl(var(--text-muted))]">Analiz tamamlandığında yönetici özeti, risk sinyalleri, redline önerileri ve norm kaynakları burada görünür.</p></div>
     :<div className="mt-4 space-y-4">
