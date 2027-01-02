@@ -20,9 +20,9 @@ assert.ok(incomeRoute.includes('verification_status: "review_required"'), "User-
 assert.ok(incomeRoute.includes("estimate_only: true"), "Income estimates must not be represented as realized revenue.");
 assert.ok(incomeRoute.includes("INDEPENDENT_REVIEW_REQUIRED"), "A submitter cannot verify their own income signal.");
 assert.ok(incomeRoute.includes('profile.role !== "admin"'), "Only an admin can review/verify income signals.");
-assert.ok(incomeRoute.includes("refresh_private_pro_leaderboard"), "Verified signals must refresh the ledger.");
+assert.ok(incomeRoute.includes(".update({ evidence })"), "Admin verification must update the evidence field watched by the leaderboard trigger.");
 assert.ok(inventoryRoute.includes('profile.role !== "admin"') && inventoryRoute.includes('eq("created_by", profile.id)'), "Session inventory must be owner-scoped for non-admins.");
-assert.ok(ledgerHelper.includes('from("private_discovery_leaderboard")'), "Typed ledger helper must call the database aggregation function.");
+assert.ok(ledgerHelper.includes('from("private_discovery_leaderboard")'), "Typed ledger helper must read the trigger-maintained aggregate.");
 assert.ok(migration.includes("SECURITY DEFINER") && migration.includes("auth.uid()") && migration.includes("private.refresh_discovery_leaderboard"), "Leaderboard aggregation must run with an authenticated owner boundary.");
 assert.ok(migration.includes("ss.proceeding_id = private_discovery_sessions.proceeding_id") && !migration.includes("ss.proceeding_id = ss.proceeding_id"), "Discovery insert policy must bind the actual proceeding to the simulation session.");
 assert.ok(migration.includes("evidence ->> 'verification_status' = 'verified'"), "Only independently verified income contributes to totals.");
