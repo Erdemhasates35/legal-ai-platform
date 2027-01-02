@@ -8,6 +8,7 @@ import {
   type PrivateProNodeFeature,
 } from "@/lib/citation/private-pro-rgcn";
 import type { PrecedentEdge } from "@/types/legal";
+import { refreshPrivateProLeaderboard } from "@/lib/courtroom/private-pro-ledger";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -97,10 +98,16 @@ export async function POST(request: Request) {
     return privateJson({ error: "PROCEEDING_ACCESS_DENIED" }, 403);
   }
 
+  const discoveryOwnerId = simulation.created_by ?? proceeding.created_by;
+  if (!discoveryOwnerId) return privateJson({ error: "DISCOVERY_OWNER_REQUIRED" }, 409);
+  if (existing && existing.user_id !== discoveryOwnerId) {
+    return privateJson({ error: "DISCOVERY_OWNER_MISMATCH" }, 409);
+  }
+
   let discovery = existing;
   if (!discovery) {
     const { data, error } = await db.from("private_discovery_sessions").insert({
-      user_id: profile.id,
+      user_id: discoveryOwnerId,
       proceeding_id: proceeding.id,
       simulation_session_id: simulation.id,
       title: proceeding.title,
@@ -279,10 +286,10 @@ export async function POST(request: Request) {
 
   const writeResults = await Promise.all([
     opinionRows.length
-      ? db.from("private_agent_opinions").upsert(opinionRows, { onConflict: "session_id,source_role_key" })
+      ? db.from("private_agent_opinions").upsert(opinionRows, { onConflict: "session_id,source_role_key", ignoreDuplicates: true })
       : Promise.resolve({ error: null }),
     memoryRows.length
-      ? db.from("private_simulation_turns").upsert(memoryRows, { onConflict: "source_turn_id" })
+      ? db.from("private_simulation_turns").upsert(memoryRows, { onConflict: "source_turn_id", ignoreDuplicates: true })
       : Promise.resolve({ error: null }),
     ablations.length
       ? db.from("private_rgcn_ablations").upsert(ablations.map((item) => ({
@@ -295,7 +302,7 @@ export async function POST(request: Request) {
           top_k_overlap: item.topKOverlap,
           retained: item.retained,
           notes: item.academicNote,
-        })), { onConflict: "session_id,ablation_name,method_version" })
+        })), { onConflict: "session_id,ablation_name,method_version", ignoreDuplicates: true })
       : Promise.resolve({ error: null }),
     claim
       ? db.from("private_soft_verifications").upsert([{
@@ -305,7 +312,7 @@ export async function POST(request: Request) {
           soft_status: softStatus,
           confidence: null,
           user_continued: Boolean(discovery.soft_continued),
-        }], { onConflict: "session_id,claim" })
+        }], { onConflict: "session_id,claim", ignoreDuplicates: true })
       : Promise.resolve({ error: null }),
     db.from("private_prestige_events").upsert([{
       user_id: discovery.user_id,
@@ -329,7 +336,7 @@ export async function POST(request: Request) {
             node_count: rgcn.nodeCount,
             statement: "Only observed database edges are included; no synthetic edges are generated.",
           },
-        }], { onConflict: "session_id,method_version" })
+        }], { onConflict: "session_id,method_version", ignoreDuplicates: true })
       : Promise.resolve({ error: null }),
   ]);
 
@@ -365,8 +372,19 @@ export async function POST(request: Request) {
 
   if (temporalRows.length) {
     const { error } = await db.from("private_temporal_snapshots")
-      .upsert(temporalRows, { onConflict: "session_id,source_kind,source_id,as_of_date" });
+      .upsert(temporalRows, { onConflict: "session_id,source_kind,source_id,as_of_date", ignoreDuplicates: true });
     if (error) return privateJson({ error: "TEMPORAL_SNAPSHOT_PERSISTENCE_FAILED", discovery_session_id: discovery.id }, 503);
+  }
+
+  const [leaderboard, incomeCountResult] = await Promise.all([
+    refreshPrivateProLeaderboard(db, discovery.user_id).catch(() => null),
+    db.from("private_income_signals").select("id", { count: "exact", head: true }).eq("user_id", discovery.user_id),
+  ]);
+  if (incomeCountResult.error) {
+    return privateJson({ error: "PRIVATE_PRO_INCOME_SIGNAL_COUNT_FAILED", discovery_session_id: discovery.id, retryable: true }, 503);
+  }
+  if (!leaderboard) {
+    return privateJson({ error: "PRIVATE_PRO_LEADERBOARD_REFRESH_FAILED", discovery_session_id: discovery.id, retryable: true }, 503);
   }
 
   return privateJson({
@@ -390,9 +408,16 @@ export async function POST(request: Request) {
       simulationTurns: memoryRows.length,
       ablations: ablations.length,
       temporalSnapshots: temporalRows.length,
+      leaderboard: 1,
     },
-    prestige: { scoreDelta: 0, scoringPolicy: "not_configured" },
-    income: { signalsRecorded: 0, reason: "No validated revenue event was supplied." },
+    leaderboard,
+    prestige: { scoreDelta: 0, totalScore: leaderboard.total_prestige, scoringPolicy: "admin_verified_events_only" },
+    income: {
+      signalsRecorded: incomeCountResult.count ?? 0,
+      verifiedByCurrency: leaderboard.income_by_currency,
+      totalVerifiedTry: leaderboard.total_income_signal,
+      note: "Yalnızca yönetici tarafından doğrulanmış gelir sinyalleri toplama dahil edilir.",
+    },
   });
 }
 
