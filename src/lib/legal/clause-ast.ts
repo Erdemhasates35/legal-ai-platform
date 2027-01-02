@@ -112,7 +112,7 @@ function extractReferences(text: string): string[] {
 
 function extractDefinedTerms(text: string): string[] {
   const terms: string[] = [];
-  const pattern = /["“]([^"”\n]{2,100})["”]\s+(?:ifade eder|anlamına gelir|means|shall mean)\b/gi;
+  const pattern = /["“]([^"”\n]{2,100})["”][^\n]{0,160}?\b(?:ifade eder|anlamına gelir|means|shall mean)\b/gi;
   for (const match of text.matchAll(pattern)) terms.push(match[1]);
   return unique(terms);
 }
