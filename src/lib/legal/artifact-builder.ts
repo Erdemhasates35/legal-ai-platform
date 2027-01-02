@@ -15,6 +15,7 @@ export interface RedlineSuggestion {
   titleTr: string;
   rationaleTr: string;
   sourceText: string;
+  sourceClauseText: string;
   proposedLanguageTr: string;
   evidenceSpan: { start: number; end: number };
   riskScore: number;
@@ -173,7 +174,8 @@ function buildSourceRegister(compliance: CrossRegimeAssessment): SourceRegisterE
   return Array.from(groups.values());
 }
 
-function buildRedlines(risk: RiskLeverageAssessment): RedlineSuggestion[] {
+function buildRedlines(risk: RiskLeverageAssessment, ast: ClauseAstDocument): RedlineSuggestion[] {
+  const clauses = new Map(ast.clauses.map((clause) => [clause.id, clause.text]));
   return risk.findings.map((finding) => ({
     id: finding.id,
     clauseId: finding.clauseId,
@@ -181,6 +183,7 @@ function buildRedlines(risk: RiskLeverageAssessment): RedlineSuggestion[] {
     titleTr: finding.titleTr,
     rationaleTr: finding.rationaleTr,
     sourceText: finding.evidence.matchedText,
+    sourceClauseText: clauses.get(finding.clauseId) ?? finding.evidence.matchedText,
     proposedLanguageTr: redlineTemplate(finding),
     evidenceSpan: { ...finding.evidence.sourceSpan },
     riskScore: finding.riskScore,
@@ -251,6 +254,7 @@ function buildMarkdown(artifact: Omit<LegalArtifact, "markdown">): string {
       "",
       `- Tespit: ${item.rationaleTr}`,
       `- Kaynak metin sinyali: “${cell(item.sourceText)}” (aralık ${item.evidenceSpan.start}-${item.evidenceSpan.end})`,
+      `- Orijinal madde metni: ${cell(item.sourceClauseText)}`,
       `- Öneri: ${item.proposedLanguageTr}`,
       "",
     ]),
@@ -282,7 +286,7 @@ export function buildLegalArtifact(documentText: string, options: ArtifactBuildO
     regimes: options.regimes,
   });
   const obligationMatrix = buildObligationMatrix(compliance);
-  const redlineSuggestions = buildRedlines(risk);
+  const redlineSuggestions = buildRedlines(risk, ast);
   const evidenceGaps = buildEvidenceGaps(ast, compliance);
   const sourceRegister = buildSourceRegister(compliance);
   const clauseInventory = ast.clauses.map((clause) => ({
