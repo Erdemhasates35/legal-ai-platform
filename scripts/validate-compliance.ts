@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseClauseDocument } from "../src/lib/legal/clause-ast";
 import {
   assessCrossRegimeCompliance,
@@ -167,4 +169,16 @@ const normalized = normalizeComplianceRule({
 assert.equal(normalized?.regime, "EU_GDPR");
 assert.equal(normalized?.requiredTermMode, "any");
 
-console.log("cross-regime applicability, temporal status, official-source validation, rule matching, relation checks and determinism: PASS");
+
+const api = readFileSync(join(process.cwd(), "src/app/api/legal/compliance-assessment/route.ts"), "utf8");
+const ui = readFileSync(join(process.cwd(), "src/app/dashboard/compliance/ComplianceWorkbench.tsx"), "utf8");
+const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270102030000_seed_cross_regime_compliance_rules.sql"), "utf8");
+assert.ok(api.includes("getCurrentProfile") && api.includes("hasEntitlement"), "M3 API must enforce approved Pro access.");
+assert.ok(api.includes("MAX_DOCUMENT_CHARACTERS"), "M3 API must bound document input.");
+assert.ok(api.includes('.from("deontic_rules")'), "M3 API must load the source-bound rule registry.");
+assert.ok(!/\\.(insert|upsert|update)\\(/.test(api), "M3 API must not persist document text or assessment output.");
+assert.ok(ui.includes("/api/legal/compliance-assessment"), "M3 UI must call the authenticated assessment API.");
+assert.ok(ui.includes("aria-label=\\"Uyum incelemesi yapılacak belge metni\\""), "M3 document input must be accessible.");
+assert.equal((migration.match(/\\('(TR-KVKK|EU-GDPR|ECHR)-/g) ?? []).length, 13, "The baseline seed must contain exactly 13 source-bound rules.");
+
+console.log("cross-regime applicability, temporal status, official-source validation, rule matching, relation checks, API/UI contract and determinism: PASS");
