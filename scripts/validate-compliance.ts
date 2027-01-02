@@ -107,6 +107,10 @@ assert.ok(result.assessments.some((item) => item.ruleId === "EU-GDPR-28" && item
 assert.ok(result.assessments.some((item) => item.ruleId === "ECHR-8" && item.status === "out_of_scope"));
 assert.ok(result.relations.some((item) => item.conflictGroup === "personal_data_principles" && item.status === "aligned_or_complementary"));
 assert.equal(result.coveragePercent, 100);
+const bilingual = assessCrossRegimeCompliance(ast, [baseRule({ requiredTerms: [], requiredTermGroups: [["hukuka uygun", "lawful"], ["belirli amaç", "purpose limitation"]], requiredTermMode: "all" })], { asOfDate: "2027-01-02", context: "data_processing", regimes: ["TR_KVKK"] });
+assert.equal(bilingual.assessments[0].status, "aligned", "A Turkish phrase should satisfy its Turkish/English concept group.");
+const invalidDate = assessCrossRegimeCompliance(ast, [baseRule({ effectiveFrom: "2027-02-30" })], { asOfDate: "2027-01-02", context: "data_processing", regimes: ["TR_KVKK"] });
+assert.equal(invalidDate.assessments[0].temporalStatus, "unknown");
 assert.deepEqual(result, assessCrossRegimeCompliance(ast, rules, {
   asOfDate: "2027-01-02",
   context: "data_processing",
