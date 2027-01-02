@@ -178,7 +178,7 @@ assert.equal(normalized?.requiredTermMode, "any");
 
 const api = readFileSync(join(process.cwd(), "src/app/api/legal/compliance-assessment/route.ts"), "utf8");
 const ui = readFileSync(join(process.cwd(), "src/app/dashboard/compliance/ComplianceWorkbench.tsx"), "utf8");
-const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270102030000_seed_cross_regime_compliance_rules.sql"), "utf8");
+const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270102021924_seed_cross_regime_compliance_rules_20270102.sql"), "utf8");
 assert.ok(api.includes("getCurrentProfile") && api.includes("hasEntitlement"), "M3 API must enforce approved Pro access.");
 assert.ok(api.includes("MAX_DOCUMENT_CHARACTERS"), "M3 API must bound document input.");
 assert.ok(api.includes("parsedAsOfDate.toISOString().slice(0, 10) !== asOfDate"), "M3 API must reject impossible calendar dates.");
