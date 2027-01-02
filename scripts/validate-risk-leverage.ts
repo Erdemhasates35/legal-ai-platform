@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseClauseDocument } from "../src/lib/legal/clause-ast";
 import { assessRiskAndLeverage } from "../src/lib/legal/risk-leverage";
 
@@ -40,4 +42,11 @@ const benign = assessRiskAndLeverage(parseClauseDocument("MADDE 1 - Tanımlar\nT
 assert.equal(benign.findingCount, 0);
 assert.equal(benign.overallRiskScore, 0);
 
-console.log("risk-leverage scoring, evidence traceability, deterministic output and empty-input tests: PASS");
+const route = readFileSync(join(process.cwd(), "src/app/api/legal/risk-assessment/route.ts"), "utf8");
+assert.ok(route.includes("getCurrentProfile"), "Risk API must resolve the authenticated profile.");
+assert.ok(route.includes("!profile?.is_approved"), "Risk API must require an approved profile.");
+assert.ok(route.includes("MAX_DOCUMENT_CHARACTERS"), "Risk API must enforce a bounded document size.");
+assert.ok(route.includes("parseClauseDocument(documentText)"), "Risk API must use the tested clause AST parser.");
+assert.ok(route.includes("assessRiskAndLeverage(ast)"), "Risk API must use the tested M2 engine.");
+
+console.log("risk-leverage scoring, evidence traceability, deterministic output, input limits and API contract tests: PASS");
