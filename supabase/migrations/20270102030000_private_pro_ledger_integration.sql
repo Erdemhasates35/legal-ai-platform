@@ -2,7 +2,35 @@
 -- Existing discovery tables and rows are preserved. This migration only adds a bounded
 -- insert policy and a SECURITY DEFINER aggregation function.
 
-DO $$
+-- Replace the earlier tautological proceeding comparison with a real ownership join.
+DROP POLICY IF EXISTS private_discovery_insert_own ON public.private_discovery_sessions;
+CREATE POLICY private_discovery_insert_own
+  ON public.private_discovery_sessions
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    private.is_admin()
+    OR (
+      private.is_approved_user()
+      AND user_id = (SELECT auth.uid())
+      AND private.can_access_session(simulation_session_id)
+      AND EXISTS (
+        SELECT 1
+          FROM public.simulation_sessions ss
+         WHERE ss.id = private_discovery_sessions.simulation_session_id
+           AND ss.proceeding_id = private_discovery_sessions.proceeding_id
+           AND ss.created_by = (SELECT auth.uid())
+      )
+      AND EXISTS (
+        SELECT 1
+          FROM public.proceedings p
+         WHERE p.id = private_discovery_sessions.proceeding_id
+           AND p.created_by = (SELECT auth.uid())
+      )
+    )
+  );
+
+DO $
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
