@@ -8,7 +8,7 @@ export default async function CourtroomPage() {
   const profile = await requireApprovedUser();
   return (
     <DashboardShell currentPath="/courtroom" userTier={profile.tier} userRole={profile.role}>
-      <CourtroomClient />
+      <CourtroomClient isAdmin={profile.role === "admin"} userId={profile.id} />
     </DashboardShell>
   );
 }
