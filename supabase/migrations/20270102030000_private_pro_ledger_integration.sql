@@ -30,7 +30,7 @@ CREATE POLICY private_discovery_insert_own
     )
   );
 
-DO $
+DO $policy$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
@@ -54,7 +54,7 @@ BEGIN
       );
   END IF;
 END
-$$;
+$policy$;
 
 CREATE OR REPLACE FUNCTION private.refresh_discovery_leaderboard(p_user_id uuid)
 RETURNS void
