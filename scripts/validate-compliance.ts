@@ -25,6 +25,7 @@ const baseRule = (overrides: Partial<ComplianceRule> = {}): ComplianceRule => ({
   sourceVersion: "current_official_text_as_retrieved_2027-01-02",
   triggerTerms: ["kişisel veri"],
   requiredTerms: ["hukuka uygun", "belirli amaç", "ölçülü", "gerekli süre"],
+  requiredTermGroups: [],
   requiredTermMode: "all",
   summaryTr: "Kişisel veri işleme ilkeleri.",
   summaryEn: "Principles for personal data processing.",
