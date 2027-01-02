@@ -141,7 +141,7 @@ export function RiskWorkbench() {
         <section className="space-y-5" aria-live="polite">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--accent))]">03 / ANALYSIS OUTPUT</p><h2 className="mt-2 text-2xl font-semibold text-[hsl(var(--text-primary))]">Müzakere ve risk görünümü</h2></div>
-            <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-[11px] text-emerald-100">Analiz tamamlandı · {assessment.methodology}</span>
+            <span className={`rounded-full border px-3 py-1.5 text-[11px] ${bandClass(assessment.band)}`}>Analiz tamamlandı · {assessment.methodology}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric title="Genel risk" score={assessment.overallRiskScore} detail={bandLabel(assessment.band)} />
