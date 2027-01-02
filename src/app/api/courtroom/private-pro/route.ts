@@ -380,7 +380,7 @@ export async function POST(request: Request) {
   }
 
   const [leaderboard, incomeCountResult] = await Promise.all([
-    refreshPrivateProLeaderboard(db, discovery.user_id).catch(() => null),
+    getPrivateProLeaderboard(db, discovery.user_id).catch(() => null),
     db.from("private_income_signals").select("id", { count: "exact", head: true }).eq("user_id", discovery.user_id),
   ]);
   if (incomeCountResult.error) {
