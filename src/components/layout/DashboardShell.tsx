@@ -13,6 +13,7 @@ const NAV_GROUPS = [
     { href: "/dashboard/evidence", label: "Delil Yönetimi", tier: "free" as const },
     { href: "/courtroom", label: "Global Courtroom", tier: "free" as const },
     { href: "/risk", label: "Risk & Leverage Studio", tier: "pro" as const },
+    { href: "/dashboard/compliance", label: "Cross-Regime Compliance", tier: "pro" as const },
   ]},
   { label: "YÖNETİM", items: [
     { href: "/admin", label: "Sistem Envanteri", tier: "admin" as const },
