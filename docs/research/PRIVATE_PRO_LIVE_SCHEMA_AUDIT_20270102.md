@@ -14,7 +14,7 @@
 
 ## Runtime release gate
 - Vercel production project: `legal-ai-platform-mes8`.
-- `PRIVATE_PRO_ENABLED` was not present in the production environment-variable inventory at audit time; the API therefore remains disabled until the release gate is explicitly enabled.
+- At audit time, `PRIVATE_PRO_ENABLED` was absent. A subsequent Vercel environment update set `PRIVATE_PRO_ENABLED=true` for production and preview on 2027-01-02. The value takes effect only on the next successful deployment; the currently live alias may still run the pre-flag build while the Vercel deployment quota is exhausted.
 - OpenAI/OpenRouter key names exist in production/preview targets; values are secret and were not read.
 - No production secret values were exported or displayed.
 
