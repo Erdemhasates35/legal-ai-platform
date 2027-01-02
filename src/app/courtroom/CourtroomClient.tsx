@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CourtroomImmersive from "./CourtroomImmersive";
 
 type FormState = {
   title: string;
@@ -133,6 +134,20 @@ export default function CourtroomClient() {
             Belge olmadan olay anlatımıyla başlayın. Belgeler sonradan delil ve provenans kaynağı olarak bağlanır.
           </p>
         </header>
+
+        <CourtroomImmersive
+          caseTitle={form.title}
+          status={busy ? "running" : result?.status ?? "idle"}
+          provider={result?.provider ?? ""}
+          turnCount={Number(result?.turns ?? 0)}
+          evidenceCount={form.evidence.split(/\\r?\\n/).filter((line) => line.trim()).length}
+          agents={privatePro?.opinions ?? []}
+          roles={roles}
+          sourceCount={Number(privatePro?.sourceCount ?? 0)}
+          rgcn={privatePro?.rgcn}
+          softStatus={privatePro?.softStatus}
+          sessionId={result?.session_id}
+        />
 
         <section className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
           <div className="plasma-card space-y-5 p-6">
