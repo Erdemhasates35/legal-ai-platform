@@ -20,7 +20,7 @@ Existing production data was preserved. At audit time, the six core courtroom ta
 - Session writes use conflict-ignore semantics and can be safely retried without duplicate records or broad user UPDATE permissions.
 - A role-gated inventory endpoint lists existing sessions and their discovery-processing status.
 - The Courtroom admin panel can backfill existing sessions sequentially; each session is processed through the same owner checks and persistence path as a new simulation.
-- A typed RPC helper refreshes the per-user leaderboard from persisted discovery sessions and prestige events.
+- Existing database triggers maintain the per-user leaderboard after discovery-session, prestige-event and income-signal changes; the typed application helper reads the trigger-maintained aggregate.
 - The scalar `total_income_signal` is TRY-only; other currencies remain separated in `income_by_currency`. No cross-currency sum or FX assumption is made.
 - Users can submit evidence-linked income estimates. They are stored as `review_required` and `estimate_only`; the submitter cannot verify their own signal. Only independently admin-verified signals contribute to the leaderboard.
 - No income amount, prestige score or revenue event is fabricated.
