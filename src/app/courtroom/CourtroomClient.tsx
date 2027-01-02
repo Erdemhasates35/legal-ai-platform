@@ -375,6 +375,13 @@ export default function CourtroomClient({ isAdmin, userId }: CourtroomClientProp
                 <div className="rounded-xl border p-4"><p className="text-xs text-[hsl(var(--text-muted))]">Doğrulanmış gelir · TRY</p><p className="mt-1 text-2xl font-semibold">{Number(privatePro.leaderboard.total_income_signal ?? 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</p></div>
               </div>
             )}
+            {privatePro.leaderboard && (
+              <p className="text-xs text-[hsl(var(--text-muted))]">
+                Para birimi bazında doğrulanmış sinyaller: {Object.entries(privatePro.leaderboard.income_by_currency ?? {}).length
+                  ? Object.entries(privatePro.leaderboard.income_by_currency ?? {}).map(([currency, amount]) => currency + " " + Number(amount).toLocaleString("tr-TR", { maximumFractionDigits: 2 })).join(" · ")
+                  : "Henüz doğrulanmış gelir sinyali yok."}
+              </p>
+            )}
 
             {!privatePro.softVerified && (
               <div className="rounded-xl border border-amber-500/30 p-4">
