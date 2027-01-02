@@ -181,6 +181,7 @@ const ui = readFileSync(join(process.cwd(), "src/app/dashboard/compliance/Compli
 const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270102030000_seed_cross_regime_compliance_rules.sql"), "utf8");
 assert.ok(api.includes("getCurrentProfile") && api.includes("hasEntitlement"), "M3 API must enforce approved Pro access.");
 assert.ok(api.includes("MAX_DOCUMENT_CHARACTERS"), "M3 API must bound document input.");
+assert.ok(api.includes("parsedAsOfDate.toISOString().slice(0, 10) !== asOfDate"), "M3 API must reject impossible calendar dates.");
 assert.ok(api.includes('.from("deontic_rules")'), "M3 API must load the source-bound rule registry.");
 assert.ok(!/\.(insert|upsert|update)\(/.test(api), "M3 API must not persist document text or assessment output.");
 assert.ok(ui.includes("/api/legal/compliance-assessment"), "M3 UI must call the authenticated assessment API.");
