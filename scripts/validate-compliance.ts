@@ -134,7 +134,7 @@ assert.equal(unverified.assessments[0].status, "source_unverified");
 
 const conflict = assessCrossRegimeCompliance(ast, [
   baseRule({ id: "REQ", conflictGroup: "same_subject", polarity: "require" }),
-  baseRule({ id: "PROH", conflictGroup: "same_subject", polarity: "prohibit" }),
+  baseRule({ id: "PROH", regime: "EU_GDPR", jurisdiction: "EU", sourceUrl: "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/", conflictGroup: "same_subject", polarity: "prohibit" }),
 ], { asOfDate: "2027-01-02", context: "data_processing", regimes: ["TR_KVKK"] });
 assert.ok(conflict.relations.some((item) => item.conflictGroup === "same_subject" && item.status === "potential_conflict"));
 
