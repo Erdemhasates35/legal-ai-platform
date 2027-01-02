@@ -193,17 +193,18 @@ export function FileUploadZone({ userTier = "free", onFileSelected }: FileUpload
       </div>
 
       <VerificationPanel
-        isValid={Boolean(sourceId)}
-        confidence={sourceId ? 1 : 0}
+        isValid={false}
+        status={sourceId ? "source_linked" : "pending"}
+        confidence={0}
         sourceIds={sourceId ? [sourceId] : []}
         messageTr={
           sourceId
-            ? "Dosya kaydedildi ve source_id üretildi. Doğrulama Paneli veya Dava Analizi ile devam edin."
+            ? "Dosya güvenli alana kaydedildi ve source_id üretildi. Bu, tek başına hukuki iddia doğrulaması değildir."
             : "Doğrulama yalnızca kayıtlı source_id üzerinden yapılır. Önce dosya yükleyin."
         }
         messageEn={
           sourceId
-            ? "File stored; source_id issued. Continue in Verification or Case Analysis."
+            ? "File stored and source_id issued. This alone is not legal claim verification."
             : "Verification requires a registered source_id. Upload a file first."
         }
       />

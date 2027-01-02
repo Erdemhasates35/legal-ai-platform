@@ -39,6 +39,9 @@ export default function CourtroomClient() {
   });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [privatePro, setPrivatePro] = useState<any>(null);
+  const [privateProError, setPrivateProError] = useState("");
+  const [softContinueBusy, setSoftContinueBusy] = useState(false);
   const [error, setError] = useState("");
 
   const update = (key: keyof FormState, value: string) =>
@@ -48,6 +51,8 @@ export default function CourtroomClient() {
     setBusy(true);
     setError("");
     setResult(null);
+    setPrivatePro(null);
+    setPrivateProError("");
     try {
       const response = await fetch("/api/courtroom/proceedings", {
         method: "POST",
@@ -70,6 +75,25 @@ export default function CourtroomClient() {
       }
 
       setResult({ ...proceeding, ...simulation });
+
+      try {
+        const privateResponse = await fetch("/api/courtroom/private-pro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: simulation.session_id }),
+        });
+        const privatePayload = await privateResponse.json();
+        if (!privateResponse.ok) {
+          const message = privatePayload.error === "PRIVATE_PRO_DISABLED_UNTIL_SCHEMA_APPLIED"
+            ? "Private Pro, Supabase migration ve canlı güvenlik kontrolleri tamamlanana kadar güvenli biçimde devre dışıdır."
+            : privatePayload.error || "Private Pro kayıt katmanı tamamlanamadı.";
+          setPrivateProError(message);
+        } else {
+          setPrivatePro(privatePayload);
+        }
+      } catch {
+        setPrivateProError("Private Pro kayıt servisine erişilemedi; ana simülasyon sonucu korunmuştur.");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Beklenmeyen hata");
     } finally {
@@ -77,8 +101,28 @@ export default function CourtroomClient() {
     }
   }
 
+  async function continueSoftGate() {
+    if (!privatePro?.discovery_session_id) return;
+    setSoftContinueBusy(true);
+    setPrivateProError("");
+    try {
+      const response = await fetch("/api/courtroom/private-pro", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ discovery_session_id: privatePro.discovery_session_id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Soft-gate güncellenemedi.");
+      setPrivatePro((current: any) => ({ ...current, softContinued: true }));
+    } catch (caught) {
+      setPrivateProError(caught instanceof Error ? caught.message : "Soft-gate güncellenemedi.");
+    } finally {
+      setSoftContinueBusy(false);
+    }
+  }
+
   return (
-    <main className="min-h-screen bg-[hsl(var(--bg-primary))] px-6 py-10 text-[hsl(var(--text-primary))]">
+    <div className="mx-auto w-full max-w-7xl space-y-8 text-[hsl(var(--text-primary))]">
       <div className="mx-auto max-w-7xl space-y-8">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))]">
@@ -128,16 +172,126 @@ export default function CourtroomClient() {
 
         {result && (
           <section className="plasma-card p-6">
-            <h2 className="font-semibold">Simülasyon tamamlandı</h2>
+            <h2 className="font-semibold">{result.status === "degraded" ? "Kısmi AI / deterministik güvenli mod" : "Çok ajanlı AI simülasyonu tamamlandı"}</h2>
             <p className="mt-2 text-sm text-[hsl(var(--text-secondary))]">
               Proceeding: {result.proceeding?.id} · Oturum: {result.session_id} · Tur: {result.turns}
             </p>
+            <p className="mt-2 text-xs text-[hsl(var(--text-muted))]">
+              Sağlayıcı: {result.provider || "doğrulanamadı"} · Durum: {result.providerStatus || result.status} · Geri dönüş turu: {result.fallbackTurns ?? 0}
+            </p>
+            {result.status === "degraded" && (
+              <p className="mt-3 rounded-lg border border-[hsl(var(--border))] p-3 text-sm text-[hsl(var(--text-secondary))]">
+                Bazı ajanlar gerçek model yanıtı yerine deterministik bütünlük kontrolü kullandı. Bu turlar AI görüşü değildir ve hukuki sonuç olarak sunulmaz.
+              </p>
+            )}
             <p className="mt-4 text-xs text-[hsl(var(--text-muted))]">
               Bu çıktı gerçek mahkeme kararı değildir; dosya verileri ve rol-temelli simülasyon muhakemesidir.
             </p>
           </section>
         )}
+
+        {privateProError && (
+          <p className="rounded-xl border border-amber-500/30 p-4 text-sm text-amber-300">
+            Private Pro: {privateProError}
+          </p>
+        )}
+
+        {privatePro && (
+          <section className="plasma-card space-y-6 p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[hsl(var(--accent))]">PRIVATE PRO · DISCOVERY & PRESTIGE</p>
+                <h2 className="mt-2 text-xl font-semibold">Akademik kanıt ve keşif katmanı</h2>
+                <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">Kaynak provenansı, gerçek ajan turları ve mevcut emsal grafı üzerinden oluşturulur.</p>
+              </div>
+              <span className="rounded-full border px-3 py-1 text-xs">{privatePro.softStatus}</span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border p-4">
+                <p className="text-xs text-[hsl(var(--text-muted))]">Kaynağa bağlanan atıf</p>
+                <p className="mt-1 text-2xl font-semibold">{privatePro.sourceCount}</p>
+              </div>
+              <div className="rounded-xl border p-4">
+                <p className="text-xs text-[hsl(var(--text-muted))]">Graf düğümü / kenarı</p>
+                <p className="mt-1 text-2xl font-semibold">{privatePro.rgcn.nodeCount} / {privatePro.rgcn.edgeCount}</p>
+              </div>
+              <div className="rounded-xl border p-4">
+                <p className="text-xs text-[hsl(var(--text-muted))]">Prestij puanı</p>
+                <p className="mt-1 text-2xl font-semibold">{privatePro.prestige.scoreDelta}</p>
+              </div>
+            </div>
+
+            {!privatePro.softVerified && (
+              <div className="rounded-xl border border-amber-500/30 p-4">
+                <p className="text-sm font-medium">Doğrulama durumu: {privatePro.softStatus}</p>
+                <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">
+                  Kaynak kimliğinin dosyada bulunması, hukuki iddiayı veya emsalin güncel uygulanabilirliğini doğrulamaz. Sonuç engellenmez; uyarı korunur.
+                </p>
+                {!privatePro.softContinued && (
+                  <button
+                    onClick={continueSoftGate}
+                    disabled={softContinueBusy}
+                    className="mt-3 rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold hover:bg-white/20 disabled:opacity-50"
+                  >
+                    {softContinueBusy ? "Kaydediliyor…" : "Uyarıyı kabul et ve devam et"}
+                  </button>
+                )}
+                {privatePro.softContinued && <p className="mt-3 text-xs text-emerald-300">Kullanıcı devam tercihi kaydedildi.</p>}
+              </div>
+            )}
+
+            <div>
+              <h3 className="font-semibold">Gerçek ajan görüşleri</h3>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {privatePro.opinions.map((opinion: any) => (
+                  <article key={opinion.source_role_key} className="rounded-xl border p-4">
+                    <p className="text-xs font-semibold uppercase">{opinion.role}</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm">{opinion.opinion_tr}</p>
+                    <p className="mt-2 text-[11px] text-[hsl(var(--text-muted))]">
+                      Kaynak bağlantısı: {opinion.cited_source_ids.length} · Güven skoru: ölçülmedi
+                    </p>
+                    {opinion.soft_flags.length > 0 && <p className="mt-1 text-[11px] text-amber-300">{opinion.soft_flags.join(" · ")}</p>}
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold">R-GCN duyarlılık / ablation analizi</h3>
+                <span className="text-xs text-[hsl(var(--text-muted))]">{privatePro.rgcn.methodVersion} · {privatePro.rgcn.method}</span>
+              </div>
+              <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">
+                Bu sürüm eğitilmiş sinir ağı değil; mevcut emsal kenarları üzerinde deterministik, ilişki ağırlıklı mesaj geçişi sezgisidir.
+              </p>
+              {privatePro.rgcn.ablations.length > 0 ? (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left text-xs">
+                    <thead><tr className="border-b text-[hsl(var(--text-muted))]"><th className="py-2">Deney</th><th>Δ skor</th><th>Top-5 örtüşme</th><th>Korundu</th></tr></thead>
+                    <tbody>
+                      {privatePro.rgcn.ablations.map((item: any) => (
+                        <tr key={item.name} className="border-b border-white/5">
+                          <td className="py-2 pr-3">{item.name}</td>
+                          <td>{item.delta.toFixed(4)}</td>
+                          <td>{(item.topKOverlap * 100).toFixed(0)}%</td>
+                          <td>{item.retained ? "Evet" : "Hayır"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg border p-3 text-xs text-[hsl(var(--text-secondary))]">Bu dosyada hesaplanabilecek gerçek emsal kenarı bulunamadı; sentetik grafik veya ablation değeri üretilmedi.</p>
+              )}
+            </div>
+
+            <p className="text-xs text-[hsl(var(--text-muted))]">
+              Emsal geçerliliği: {privatePro.rgcn.temporalValidity} · Gelir sinyali: {privatePro.income.signalsRecorded} · {privatePro.income.reason}
+            </p>
+          </section>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
