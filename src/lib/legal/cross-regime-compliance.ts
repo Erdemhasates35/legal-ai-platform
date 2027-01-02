@@ -36,6 +36,7 @@ export interface ComplianceRule {
   sourceVersion: string;
   triggerTerms: string[];
   requiredTerms: string[];
+  requiredTermGroups: string[][];
   requiredTermMode: "all" | "any";
   summaryTr: string;
   summaryEn: string;
@@ -158,10 +159,14 @@ function assessOne(
   const time = temporalStatus(rule, asOfDate);
   const sourceVerified = officialSource(rule);
   const matchedTriggerTerms = rule.triggerTerms.filter((term) => containsTerm(clause.text, term));
-  const matchedRequiredTerms = rule.requiredTerms.filter((term) => containsTerm(clause.text, term));
-  const missingRequiredTerms = rule.requiredTerms.filter((term) => !containsTerm(clause.text, term));
+  const groups = rule.requiredTermGroups.length > 0 ? rule.requiredTermGroups : rule.requiredTerms.map((term) => [term]);
+  const matchedRequiredTerms = groups.flatMap((group) => group.filter((term) => containsTerm(clause.text, term)));
+  const missingRequiredTerms = groups
+    .filter((group) => !group.some((term) => containsTerm(clause.text, term)))
+    .map((group) => group.join(" / "));
+  const matchedGroupCount = groups.length - missingRequiredTerms.length;
   const requiredSatisfied = rule.requiredTermMode === "any"
-    ? matchedRequiredTerms.length > 0
+    ? matchedGroupCount > 0
     : missingRequiredTerms.length === 0;
 
   let status: RuleMatchStatus;
@@ -249,6 +254,9 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
   const conflictGroup = typeof meta.conflict_group === "string" ? meta.conflict_group : "";
   const polarity = meta.polarity === "prohibit" || meta.polarity === "permit" ? meta.polarity : "require";
   const requiredTermMode = meta.required_term_mode === "any" ? "any" : "all";
+  const requiredTermGroups = Array.isArray(meta.required_term_groups)
+    ? meta.required_term_groups.filter((group): group is string[] => Array.isArray(group) && group.length > 0 && group.every((term) => typeof term === "string" && term.trim().length > 0))
+    : [];
   return {
     id: row.id,
     statuteCode: row.statute_code,
@@ -268,6 +276,7 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
     sourceVersion,
     triggerTerms: strings(meta.trigger_terms),
     requiredTerms: strings(meta.required_terms),
+    requiredTermGroups,
     requiredTermMode,
     summaryTr: row.natural_language_tr,
     summaryEn: row.natural_language_en,
