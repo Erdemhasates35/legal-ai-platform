@@ -303,7 +303,7 @@ export function assessCrossRegimeCompliance(
   const activeRules = rules.filter((rule) => selected.has(rule.regime));
   const applicableRules = activeRules.filter((rule) => scopeMatches(rule, options.context));
   const assessments = document.clauses.flatMap((clause) =>
-    applicableRules.map((rule) => assessOne(clause, rule, options.asOfDate, options.context)),
+    activeRules.map((rule) => assessOne(clause, rule, options.asOfDate, options.context)),
   );
   const triggered = assessments.filter((item) =>
     item.status === "aligned" || item.status === "partial_alignment" || item.status === "potential_gap",
