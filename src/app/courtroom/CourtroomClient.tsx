@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import CourtroomImmersive from "./CourtroomImmersive";
 
 type FormState = {
@@ -25,7 +25,9 @@ const roles = [
   "Akademik Hukuk Araştırmacısı",
 ];
 
-export default function CourtroomClient() {
+type CourtroomClientProps = { isAdmin: boolean; userId: string };
+
+export default function CourtroomClient({ isAdmin, userId }: CourtroomClientProps) {
   const [form, setForm] = useState<FormState>({
     title: "",
     proceeding_type: "criminal",
@@ -43,6 +45,13 @@ export default function CourtroomClient() {
   const [privatePro, setPrivatePro] = useState<any>(null);
   const [privateProError, setPrivateProError] = useState("");
   const [softContinueBusy, setSoftContinueBusy] = useState(false);
+  const [backfillBusy, setBackfillBusy] = useState(false);
+  const [backfillProgress, setBackfillProgress] = useState({ done: 0, total: 0, errors: 0 });
+  const [backfillMessage, setBackfillMessage] = useState("");
+  const [incomeSignalBusy, setIncomeSignalBusy] = useState(false);
+  const [incomeSignal, setIncomeSignal] = useState<any>(null);
+  const [incomeSignalMessage, setIncomeSignalMessage] = useState("");
+  const [incomeForm, setIncomeForm] = useState({ signal_type: "fee_opportunity", estimated_value: "", currency: "TRY", confidence: "0.5", rationale: "" });
   const [error, setError] = useState("");
 
   const update = (key: keyof FormState, value: string) =>
@@ -119,6 +128,113 @@ export default function CourtroomClient() {
       setPrivateProError(caught instanceof Error ? caught.message : "Soft-gate güncellenemedi.");
     } finally {
       setSoftContinueBusy(false);
+    }
+  }
+
+  async function backfillExistingSessions() {
+    setBackfillBusy(true);
+    setBackfillMessage("");
+    setPrivateProError("");
+    try {
+      const inventoryResponse = await fetch("/api/courtroom/private-pro/sessions", { cache: "no-store" });
+      const inventory = await inventoryResponse.json();
+      if (!inventoryResponse.ok) throw new Error(inventory.error || "Oturum envanteri alınamadı.");
+      const pending = (inventory.sessions ?? []).filter((item: any) => !item.processed);
+      setBackfillProgress({ done: 0, total: pending.length, errors: 0 });
+      if (pending.length === 0) {
+        setBackfillMessage("Mevcut " + (inventory.total ?? 0) + " oturum zaten Private Pro ile eşleştirilmiş.");
+        return;
+      }
+
+      let done = 0;
+      let errors = 0;
+      for (const item of pending) {
+        const response = await fetch("/api/courtroom/private-pro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: item.session_id }),
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          errors += 1;
+          setPrivateProError(item.session_id + ": " + (payload.error || "Private Pro aktarımı başarısız"));
+        } else {
+          done += 1;
+          setPrivatePro(payload);
+        }
+        setBackfillProgress({ done: done + errors, total: pending.length, errors });
+      }
+      setBackfillMessage("Aktarım tamamlandı: " + done + "/" + pending.length + " başarılı, " + errors + " hata. Yeniden çalıştırma güvenlidir; yinelenen kayıtlar eklenmez.");
+    } catch (caught) {
+      setPrivateProError(caught instanceof Error ? caught.message : "Private Pro aktarımı başarısız.");
+    } finally {
+      setBackfillBusy(false);
+    }
+  }
+
+  async function submitIncomeSignal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!privatePro?.discovery_session_id || !result?.proceeding?.id) return;
+    setIncomeSignalBusy(true);
+    setIncomeSignalMessage("");
+    try {
+      const response = await fetch("/api/courtroom/private-pro/income-signals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          discovery_session_id: privatePro.discovery_session_id,
+          source_type: "proceeding",
+          source_id: result.proceeding.id,
+          signal_type: incomeForm.signal_type,
+          estimated_value: Number(incomeForm.estimated_value),
+          currency: incomeForm.currency,
+          confidence: Number(incomeForm.confidence),
+          rationale: incomeForm.rationale,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Gelir sinyali kaydedilemedi.");
+      setIncomeSignal(payload.signal);
+      setPrivatePro((current: any) => ({
+        ...current,
+        income: { ...current.income, signalsRecorded: (current.income?.signalsRecorded ?? 0) + 1 },
+      }));
+      setIncomeSignalMessage("Tahmini gelir sinyali kaydedildi; bağımsız yönetici incelemesi tamamlanana kadar leaderboard toplamına eklenmez.");
+      setIncomeForm((current) => ({ ...current, estimated_value: "", rationale: "" }));
+    } catch (caught) {
+      setIncomeSignalMessage(caught instanceof Error ? caught.message : "Gelir sinyali kaydedilemedi.");
+    } finally {
+      setIncomeSignalBusy(false);
+    }
+  }
+
+  async function verifyIncomeSignal() {
+    if (!incomeSignal?.id || incomeSignal.evidence?.submitted_by === userId) return;
+    setIncomeSignalBusy(true);
+    setIncomeSignalMessage("");
+    try {
+      const response = await fetch("/api/courtroom/private-pro/income-signals", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signal_id: incomeSignal.id, verification_status: "verified", review_note: "Bağımsız yönetici incelemesi tamamlandı." }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Gelir sinyali doğrulanamadı.");
+      setIncomeSignal(payload.signal);
+      setPrivatePro((current: any) => ({
+        ...current,
+        leaderboard: payload.leaderboard,
+        income: {
+          ...current.income,
+          totalVerifiedTry: payload.leaderboard?.total_income_signal ?? 0,
+          verifiedByCurrency: payload.leaderboard?.income_by_currency ?? {},
+        },
+      }));
+      setIncomeSignalMessage("Gelir sinyali bağımsız yönetici incelemesiyle doğrulandı ve leaderboard'a işlendi.");
+    } catch (caught) {
+      setIncomeSignalMessage(caught instanceof Error ? caught.message : "Gelir sinyali doğrulanamadı.");
+    } finally {
+      setIncomeSignalBusy(false);
     }
   }
 
