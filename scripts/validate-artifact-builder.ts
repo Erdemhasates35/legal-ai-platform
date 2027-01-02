@@ -46,6 +46,7 @@ const rules = [
     requiredTermGroups: [["veri sorumlusu", "controller identity"], ["işleme amacı", "purpose"], ["aktarılabileceği", "recipients"], ["hukuki sebep", "legal basis"], ["ilgili kişi hakları", "data subject rights"]],
     summaryTr: "Aydınlatma yükümlülüğü.",
   }),
+  makeRule({ id: "UNVERIFIED", sourceUrl: "https://example.com/law", sourceVerified: false, conflictGroup: "", requiredTerms: ["hukuka uygun"], requiredTermGroups: [], summaryTr: "Doğrulanmamış kaynak." }),
   makeRule({
     id: "EU-GDPR-6",
     statuteCode: "Regulation (EU) 2016/679",
@@ -78,6 +79,7 @@ assert.ok(artifact.redlineSuggestions[0].riskScore >= artifact.redlineSuggestion
 assert.ok(artifact.redlineSuggestions.some((item) => item.proposedLanguageTr.includes("[tutar")));
 assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "TR-KVKK-4" && item.status === "aligned"));
 assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "TR-KVKK-10" && item.status === "partial_alignment"));
+assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "UNVERIFIED" && item.status === "source_unverified"));
 assert.equal(artifact.sourceRegister.length, 2, "Repeated statutory URLs must be deduplicated.");
 assert.ok(artifact.evidenceGaps.some((gap) => gap.includes("TR_KVKK 10") || gap.includes("Madde 2")));
 assert.ok(artifact.markdown.includes("## 1. Yönetici özeti"));
