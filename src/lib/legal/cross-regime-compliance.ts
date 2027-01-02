@@ -128,7 +128,9 @@ function containsTerm(text: string, term: string): boolean {
 }
 
 function isIsoDate(value: string | null): value is string {
-  return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function temporalStatus(rule: ComplianceRule, asOfDate: string): TemporalStatus {
