@@ -20,11 +20,11 @@ export default async function VerificationPage() {
   const hasSources = sourceIds.length > 0;
 
   const messageTr = hasSources
-    ? `${sourceIds.length} kayıtlı kaynak (dosya) bulundu. İddia doğrulaması için Dava Analizi modülünde source_id kullanın.`
+    ? `${sourceIds.length} kayıtlı dosya kaynağı bulundu. Dosya kaydı provenans sağlar; hukuki iddia doğrulaması için aktif deontik norm dayanağı da gerekir.`
     : "Henüz yüklenmiş dosya yok. Önce Dosya & UYAP üzerinden belge yükleyin.";
 
   const messageEn = hasSources
-    ? `${sourceIds.length} registered source file(s). Use source_id in Case Analysis.`
+    ? `${sourceIds.length} registered document source(s). File registration establishes provenance; legal verification also requires an active deontic rule.`
     : "No uploaded files yet. Upload via Files & UYAP first.";
 
   return (
@@ -45,8 +45,9 @@ export default async function VerificationPage() {
         </header>
 
         <VerificationPanel
-          isValid={hasSources}
-          confidence={hasSources ? 1 : 0}
+          isValid={false}
+          status={hasSources ? "source_linked" : "pending"}
+          confidence={0}
           sourceIds={sourceIds}
           messageTr={messageTr}
           messageEn={messageEn}
