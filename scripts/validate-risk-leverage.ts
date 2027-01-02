@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { parseClauseDocument } from "../src/lib/legal/clause-ast";
+import { assessRiskAndLeverage } from "../src/lib/legal/risk-leverage";
+
+const source = `MADDE 1 - Gizlilik
+Taraflar, gizli bilgileri uygun şekilde korur ve makul süre içinde açıklamaz.
+
+MADDE 2 - Sorumluluk
+Tarafın sorumluluğu sınırsız sorumluluk hükümlerine tabidir. Taraf, her türlü zararı tazmin eder.
+
+MADDE 3 - Yenileme
+Sözleşme otomatik olarak yenilenir. Bildirim derhal yapılır ve 15 iş günü içinde tamamlanır.
+
+MADDE 4 - Atıflar
+Bu madde Madde 99 ve Ek-C hükümlerine tabidir.`;
+const ast = parseClauseDocument(source);
+const assessment = assessRiskAndLeverage(ast);
+
+assert.equal(assessment.schemaVersion, "legal-risk-leverage.v1");
+assert.equal(assessment.methodology, "transparent-deterministic-heuristic");
+assert.equal(assessment.clauseCount, 4);
+assert.ok(assessment.findingCount >= 6);
+assert.equal(assessment.clauses[1].band, "critical");
+assert.ok(assessment.findings.some((finding) => finding.code === "UNCAPPED_LIABILITY"));
+assert.ok(assessment.findings.some((finding) => finding.code === "BROAD_INDEMNITY"));
+assert.ok(assessment.findings.some((finding) => finding.code === "AUTOMATIC_RENEWAL"));
+assert.ok(assessment.findings.some((finding) => finding.code === "OPEN_TEXTURED_STANDARD"));
+assert.ok(assessment.findings.some((finding) => finding.code === "UNRESOLVED_REFERENCE"));
+assert.ok(assessment.findings.every((finding) => finding.evidence.sourceSpan.start >= 0 && finding.evidence.sourceSpan.end <= source.length));
+assert.ok(assessment.findings.every((finding) => finding.riskScore >= 0 && finding.riskScore <= 100));
+assert.deepEqual(assessment, assessRiskAndLeverage(ast), "Risk assessment must be deterministic.");
+
+const empty = assessRiskAndLeverage(parseClauseDocument(""));
+assert.equal(empty.overallRiskScore, 0);
+assert.equal(empty.overallLeverageScore, 0);
+assert.equal(empty.findingCount, 0);
+assert.equal(empty.band, "low");
+
+const benign = assessRiskAndLeverage(parseClauseDocument("MADDE 1 - Tanımlar\nTaraflar aşağıdaki tanımları kabul eder."));
+assert.equal(benign.findingCount, 0);
+assert.equal(benign.overallRiskScore, 0);
+
+console.log("risk-leverage scoring, evidence traceability, deterministic output and empty-input tests: PASS");
