@@ -49,4 +49,11 @@ assert.ok(route.includes("MAX_DOCUMENT_CHARACTERS"), "Risk API must enforce a bo
 assert.ok(route.includes("parseClauseDocument(documentText)"), "Risk API must use the tested clause AST parser.");
 assert.ok(route.includes("assessRiskAndLeverage(ast)"), "Risk API must use the tested M2 engine.");
 
-console.log("risk-leverage scoring, evidence traceability, deterministic output, input limits and API contract tests: PASS");
+const workbench = readFileSync(join(process.cwd(), "src/app/risk/RiskWorkbench.tsx"), "utf8");
+const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+assert.ok(workbench.includes("/api/legal/risk-assessment"), "Workbench must call the authenticated M2 endpoint.");
+assert.ok(workbench.includes("aria-label=\"Analiz edilecek sözleşme metni\""), "Document input must be accessible.");
+assert.ok(workbench.includes("sourceSpan"), "Findings must expose source provenance.");
+assert.ok(dashboard.includes("href: \"/risk\""), "M2 must be discoverable from the dashboard.");
+
+console.log("risk-leverage scoring, evidence traceability, deterministic output, input limits, API and UI integration tests: PASS");
