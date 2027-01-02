@@ -189,7 +189,7 @@ function buildRedlines(risk: RiskLeverageAssessment): RedlineSuggestion[] {
 }
 
 function buildEvidenceGaps(ast: ClauseAstDocument, compliance: CrossRegimeAssessment): string[] {
-  const gaps: string[] = [];
+  const gaps: string[] = ast.warnings.map((warning) => `Parser uyarısı: ${warning}.`);
   for (const unresolved of ast.unresolvedReferences) {
     const clause = ast.clauses.find((item) => item.id === unresolved.clauseId);
     gaps.push(`Çözümlenmemiş atıf: ${unresolved.reference} · Madde ${clause?.number ?? "?"} · kaynak aralığı ${clause?.sourceSpan.start ?? 0}-${clause?.sourceSpan.end ?? 0}.`);
