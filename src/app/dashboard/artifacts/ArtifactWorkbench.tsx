@@ -17,7 +17,7 @@ export function ArtifactWorkbench(){
   const response=await fetch("/api/legal/artifacts/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({document_text:text,context,regimes,as_of_date:date})});
   const payload=await response.json();if(!response.ok||!payload.artifact)throw new Error(payload.error??"ARTIFACT_BUILD_FAILED");setArtifact(payload.artifact);
  }catch(e){setError(e instanceof Error?e.message:"ARTIFACT_BUILD_FAILED");}finally{setBusy(false);}}
- function download(filename:string,content:string,type:string){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);}
+ function download(filename:string,content:string,type:string){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(() => URL.revokeObjectURL(url), 1000);}
  async function copy(){if(!artifact)return;try{await navigator.clipboard.writeText(artifact.markdown);setNotice("Markdown raporu panoya kopyalandı.");}catch{setError("Panoya kopyalama desteklenmiyor; Markdown dosyasını indirin.");}}
  return <div className="mx-auto max-w-7xl space-y-6">
   <header className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_top_right,rgba(167,139,250,.18),transparent_40%),linear-gradient(135deg,#111a35,#0b1222_65%,#102331)] p-7 shadow-2xl">
