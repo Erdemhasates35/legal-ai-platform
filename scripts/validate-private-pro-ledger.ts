@@ -28,7 +28,7 @@ assert.ok(migration.includes("evidence ->> 'verification_status' = 'verified'"),
 assert.ok(migration.includes("currency = 'TRY'"), "Scalar total must not mix currencies.");
 assert.ok(!/\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i.test(migration), "Migration must not delete user data.");
 assert.ok(client.includes("Mevcut oturumları aktar") && client.includes("Kanıt bağlantılı gelir potansiyeli"), "Courtroom UI must expose backfill and income-signal workflows.");
-assert.ok(client.includes("Bağımsız yönetici doğrulaması"), "UI must explain independent verification.");
+assert.ok(client.includes("bağımsız yönetici doğrulaması"), "UI must explain independent verification.");
 assert.ok(page.includes('isAdmin={profile.role === "admin"}'), "Admin controls must be role-gated at the page boundary.");
 
 console.log("Private Pro ledger, income evidence, owner scope and idempotent backfill contract: PASS");
