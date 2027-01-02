@@ -124,7 +124,7 @@ function extractAmbiguities(text: string): string[] {
 
 function extractTemporalTriggers(text: string): string[] {
   const triggers: string[] = [];
-  const durationPattern = /\b\d+\s*(?:takvim\s+günü|iş\s+günü|gün|hafta|ay|yıl)\b/gi;
+  const durationPattern = /(?<![\\p{L}\\p{N}_])\\d+\\s*(?:takvim\\s+günü|iş\\s+günü|gün|hafta|ay|yıl)(?![\\p{L}\\p{N}_])/giu;
   const eventPattern = /\b(?:yürürlük tarihi|imza tarihi|bildirim tarihi|teslim tarihi|otomatik yenileme|cure period|grace period|fesih bildirimi|ihlal bildirimi)\b/gi;
   for (const match of text.matchAll(durationPattern)) triggers.push(match[0]);
   for (const match of text.matchAll(eventPattern)) triggers.push(match[0]);
