@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/analyzer", label: "Dava Analizi", tier: "pro" },
   { href: "/dashboard/precedents", label: "Emsal Grafı", tier: "pro" },
   { href: "/courtroom", label: "Global Courtroom", tier: "free" },
+  { href: "/risk", label: "Risk & Leverage Studio", tier: "pro" },
   { href: "/admin", label: "Sistem Envanteri", tier: "admin" },
   { href: "/admin/users", label: "Kullanıcı Yönetimi", tier: "admin" },
 ] as const;

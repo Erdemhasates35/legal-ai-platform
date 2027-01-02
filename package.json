@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=20 <27"
+    "node": ">=22 <25"
   },
   "scripts": {
     "dev": "next dev",
@@ -16,7 +16,8 @@
     "test:production": "CI=true tsx scripts/validate-production.ts",
     "test:auth": "tsx scripts/validate-auth-contract.ts",
     "test:clause-ast": "tsx scripts/validate-clause-ast.ts",
-    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:clause-ast"
+    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:clause-ast && npm run test:risk-leverage",
+    "test:risk-leverage": "tsx scripts/validate-risk-leverage.ts"
   },
   "dependencies": {
     "@supabase/server": "^1.9.1",

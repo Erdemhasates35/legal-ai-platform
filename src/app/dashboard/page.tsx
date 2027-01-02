@@ -32,6 +32,7 @@ export default async function DashboardPage() {
     { href: "/dashboard/analyzer", title: "Dava Analizi", label: "ANALİZ", description: "Belge metni, iddia eşleşmesi ve deontik kural kontrolü." },
     { href: "/dashboard/precedents", title: "Emsal Grafı", label: "ARAŞTIRMA", description: "Karar kayıtları ve atıf bağlantıları." },
     { href: "/courtroom", title: "Global Courtroom", label: "ÇOKLU AJAN", description: "Olay dosyası ve altı uzman rolüyle adversarial simülasyon." },
+    { href: "/risk", title: "Risk & Leverage Studio", label: "PRIVATE PRO", description: "Sözleşme maddeleri, risk puanları ve kanıt izli müzakere aksiyonları." },
   ];
 
   return (
