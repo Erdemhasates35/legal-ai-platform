@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/guards";
 import { createServerClient } from "@/lib/supabase/server";
-import { refreshPrivateProLeaderboard } from "@/lib/courtroom/private-pro-ledger";
 
 export const runtime = "nodejs";
 
