@@ -62,7 +62,8 @@ export async function POST(request: Request) {
   if (regimes.length === 0) return privateJson({ error: "AT_LEAST_ONE_REGIME_REQUIRED" }, 422);
 
   const asOfDate = typeof input.as_of_date === "string" ? input.as_of_date : new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate) || Number.isNaN(Date.parse(asOfDate + "T00:00:00Z"))) {
+  const parsedAsOfDate = new Date(asOfDate + "T00:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate) || Number.isNaN(parsedAsOfDate.getTime()) || parsedAsOfDate.toISOString().slice(0, 10) !== asOfDate) {
     return privateJson({ error: "INVALID_AS_OF_DATE" }, 422);
   }
 
