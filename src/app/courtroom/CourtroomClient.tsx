@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import CourtroomImmersive from "./CourtroomImmersive";
 
 type FormState = {
@@ -25,7 +25,9 @@ const roles = [
   "Akademik Hukuk Araştırmacısı",
 ];
 
-export default function CourtroomClient() {
+type CourtroomClientProps = { isAdmin: boolean; userId: string };
+
+export default function CourtroomClient({ isAdmin, userId }: CourtroomClientProps) {
   const [form, setForm] = useState<FormState>({
     title: "",
     proceeding_type: "criminal",
@@ -43,6 +45,13 @@ export default function CourtroomClient() {
   const [privatePro, setPrivatePro] = useState<any>(null);
   const [privateProError, setPrivateProError] = useState("");
   const [softContinueBusy, setSoftContinueBusy] = useState(false);
+  const [backfillBusy, setBackfillBusy] = useState(false);
+  const [backfillProgress, setBackfillProgress] = useState({ done: 0, total: 0, errors: 0 });
+  const [backfillMessage, setBackfillMessage] = useState("");
+  const [incomeSignalBusy, setIncomeSignalBusy] = useState(false);
+  const [incomeSignal, setIncomeSignal] = useState<any>(null);
+  const [incomeSignalMessage, setIncomeSignalMessage] = useState("");
+  const [incomeForm, setIncomeForm] = useState({ signal_type: "fee_opportunity", estimated_value: "", currency: "TRY", confidence: "0.5", rationale: "" });
   const [error, setError] = useState("");
 
   const update = (key: keyof FormState, value: string) =>
@@ -119,6 +128,113 @@ export default function CourtroomClient() {
       setPrivateProError(caught instanceof Error ? caught.message : "Soft-gate güncellenemedi.");
     } finally {
       setSoftContinueBusy(false);
+    }
+  }
+
+  async function backfillExistingSessions() {
+    setBackfillBusy(true);
+    setBackfillMessage("");
+    setPrivateProError("");
+    try {
+      const inventoryResponse = await fetch("/api/courtroom/private-pro/sessions", { cache: "no-store" });
+      const inventory = await inventoryResponse.json();
+      if (!inventoryResponse.ok) throw new Error(inventory.error || "Oturum envanteri alınamadı.");
+      const pending = (inventory.sessions ?? []).filter((item: any) => !item.processed);
+      setBackfillProgress({ done: 0, total: pending.length, errors: 0 });
+      if (pending.length === 0) {
+        setBackfillMessage("Mevcut " + (inventory.total ?? 0) + " oturum zaten Private Pro ile eşleştirilmiş.");
+        return;
+      }
+
+      let done = 0;
+      let errors = 0;
+      for (const item of pending) {
+        const response = await fetch("/api/courtroom/private-pro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: item.session_id }),
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          errors += 1;
+          setPrivateProError(item.session_id + ": " + (payload.error || "Private Pro aktarımı başarısız"));
+        } else {
+          done += 1;
+          setPrivatePro(payload);
+        }
+        setBackfillProgress({ done: done + errors, total: pending.length, errors });
+      }
+      setBackfillMessage("Aktarım tamamlandı: " + done + "/" + pending.length + " başarılı, " + errors + " hata. Yeniden çalıştırma güvenlidir; yinelenen kayıtlar eklenmez.");
+    } catch (caught) {
+      setPrivateProError(caught instanceof Error ? caught.message : "Private Pro aktarımı başarısız.");
+    } finally {
+      setBackfillBusy(false);
+    }
+  }
+
+  async function submitIncomeSignal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!privatePro?.discovery_session_id || !result?.proceeding?.id) return;
+    setIncomeSignalBusy(true);
+    setIncomeSignalMessage("");
+    try {
+      const response = await fetch("/api/courtroom/private-pro/income-signals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          discovery_session_id: privatePro.discovery_session_id,
+          source_type: "proceeding",
+          source_id: result.proceeding.id,
+          signal_type: incomeForm.signal_type,
+          estimated_value: Number(incomeForm.estimated_value),
+          currency: incomeForm.currency,
+          confidence: Number(incomeForm.confidence),
+          rationale: incomeForm.rationale,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Gelir sinyali kaydedilemedi.");
+      setIncomeSignal(payload.signal);
+      setPrivatePro((current: any) => ({
+        ...current,
+        income: { ...current.income, signalsRecorded: (current.income?.signalsRecorded ?? 0) + 1 },
+      }));
+      setIncomeSignalMessage("Tahmini gelir sinyali kaydedildi; bağımsız yönetici incelemesi tamamlanana kadar leaderboard toplamına eklenmez.");
+      setIncomeForm((current) => ({ ...current, estimated_value: "", rationale: "" }));
+    } catch (caught) {
+      setIncomeSignalMessage(caught instanceof Error ? caught.message : "Gelir sinyali kaydedilemedi.");
+    } finally {
+      setIncomeSignalBusy(false);
+    }
+  }
+
+  async function verifyIncomeSignal() {
+    if (!incomeSignal?.id || incomeSignal.evidence?.submitted_by === userId) return;
+    setIncomeSignalBusy(true);
+    setIncomeSignalMessage("");
+    try {
+      const response = await fetch("/api/courtroom/private-pro/income-signals", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signal_id: incomeSignal.id, verification_status: "verified", review_note: "Bağımsız yönetici incelemesi tamamlandı." }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Gelir sinyali doğrulanamadı.");
+      setIncomeSignal(payload.signal);
+      setPrivatePro((current: any) => ({
+        ...current,
+        leaderboard: payload.leaderboard,
+        income: {
+          ...current.income,
+          totalVerifiedTry: payload.leaderboard?.total_income_signal ?? 0,
+          verifiedByCurrency: payload.leaderboard?.income_by_currency ?? {},
+        },
+      }));
+      setIncomeSignalMessage("Gelir sinyali bağımsız yönetici incelemesiyle doğrulandı ve leaderboard'a işlendi.");
+    } catch (caught) {
+      setIncomeSignalMessage(caught instanceof Error ? caught.message : "Gelir sinyali doğrulanamadı.");
+    } finally {
+      setIncomeSignalBusy(false);
     }
   }
 
@@ -205,6 +321,21 @@ export default function CourtroomClient() {
           </section>
         )}
 
+        {isAdmin && (
+          <section className="plasma-card flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[hsl(var(--accent))]">PRIVATE PRO · BACKFILL</p>
+              <h2 className="mt-1 font-semibold">Mevcut mahkeme oturumlarını keşif katmanına aktar</h2>
+              <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">Gerçek kayıtlar idempotent biçimde işlenir; sentetik gelir veya prestij puanı oluşturulmaz.</p>
+              {backfillMessage && <p className="mt-2 text-xs text-emerald-300">{backfillMessage}</p>}
+              {backfillProgress.total > 0 && <p className="mt-1 text-xs text-[hsl(var(--text-muted))]">İlerleme: {backfillProgress.done}/{backfillProgress.total} · Hata: {backfillProgress.errors}</p>}
+            </div>
+            <button onClick={backfillExistingSessions} disabled={backfillBusy} className="rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-50">
+              {backfillBusy ? "Mevcut oturumlar işleniyor…" : "Mevcut oturumları aktar"}
+            </button>
+          </section>
+        )}
+
         {privateProError && (
           <p className="rounded-xl border border-amber-500/30 p-4 text-sm text-amber-300">
             Private Pro: {privateProError}
@@ -236,6 +367,21 @@ export default function CourtroomClient() {
                 <p className="mt-1 text-2xl font-semibold">{privatePro.prestige.scoreDelta}</p>
               </div>
             </div>
+
+            {privatePro.leaderboard && (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border p-4"><p className="text-xs text-[hsl(var(--text-muted))]">Toplam prestij</p><p className="mt-1 text-2xl font-semibold">{privatePro.leaderboard.total_prestige}</p></div>
+                <div className="rounded-xl border p-4"><p className="text-xs text-[hsl(var(--text-muted))]">Keşif oturumu</p><p className="mt-1 text-2xl font-semibold">{privatePro.leaderboard.session_count}</p></div>
+                <div className="rounded-xl border p-4"><p className="text-xs text-[hsl(var(--text-muted))]">Doğrulanmış gelir · TRY</p><p className="mt-1 text-2xl font-semibold">{Number(privatePro.leaderboard.total_income_signal ?? 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</p></div>
+              </div>
+            )}
+            {privatePro.leaderboard && (
+              <p className="text-xs text-[hsl(var(--text-muted))]">
+                Para birimi bazında doğrulanmış sinyaller: {Object.entries(privatePro.leaderboard.income_by_currency ?? {}).length
+                  ? Object.entries(privatePro.leaderboard.income_by_currency ?? {}).map(([currency, amount]) => currency + " " + Number(amount).toLocaleString("tr-TR", { maximumFractionDigits: 2 })).join(" · ")
+                  : "Henüz doğrulanmış gelir sinyali yok."}
+              </p>
+            )}
 
             {!privatePro.softVerified && (
               <div className="rounded-xl border border-amber-500/30 p-4">
@@ -301,8 +447,46 @@ export default function CourtroomClient() {
               )}
             </div>
 
+            {result?.proceeding?.id && (
+              <form onSubmit={submitIncomeSignal} className="rounded-2xl border border-white/10 p-5 space-y-3">
+                <div>
+                  <h3 className="font-semibold">Kanıt bağlantılı gelir potansiyeli</h3>
+                  <p className="mt-1 text-xs text-[hsl(var(--text-secondary))]">Bu bir tahmindir, gerçekleşmiş gelir değildir. Yalnızca bağımsız yönetici doğrulaması sonrasında leaderboard toplamına girer.</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <select className="rounded-lg border bg-transparent p-3 text-sm" value={incomeForm.signal_type} onChange={(e) => setIncomeForm((current) => ({ ...current, signal_type: e.target.value }))}>
+                    <option value="fee_opportunity">Hukuki hizmet ücreti fırsatı</option>
+                    <option value="contract_value">Sözleşme değeri</option>
+                    <option value="retainer">Sürekli danışmanlık</option>
+                    <option value="licensing">Lisanslama</option>
+                    <option value="settlement">Sulh / uzlaşma</option>
+                    <option value="other">Diğer</option>
+                  </select>
+                  <input type="number" min="0.01" step="0.01" required className="rounded-lg border bg-transparent p-3 text-sm" placeholder="Tahmini tutar" value={incomeForm.estimated_value} onChange={(e) => setIncomeForm((current) => ({ ...current, estimated_value: e.target.value }))} />
+                  <select className="rounded-lg border bg-transparent p-3 text-sm" value={incomeForm.currency} onChange={(e) => setIncomeForm((current) => ({ ...current, currency: e.target.value }))}>
+                    <option value="TRY">TRY</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option>
+                  </select>
+                  <input type="number" min="0" max="1" step="0.05" required className="rounded-lg border bg-transparent p-3 text-sm" placeholder="Güven 0–1" value={incomeForm.confidence} onChange={(e) => setIncomeForm((current) => ({ ...current, confidence: e.target.value }))} />
+                </div>
+                <textarea required minLength={20} maxLength={1500} className="min-h-20 w-full rounded-lg border bg-transparent p-3 text-sm" placeholder="Gelir tahmininin gerekçesi" value={incomeForm.rationale} onChange={(e) => setIncomeForm((current) => ({ ...current, rationale: e.target.value }))} />
+                <button type="submit" disabled={incomeSignalBusy || !incomeForm.estimated_value || incomeForm.rationale.trim().length < 20} className="rounded-lg bg-[hsl(var(--accent))] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  {incomeSignalBusy ? "Kaydediliyor…" : "Gelir sinyalini kaydet"}
+                </button>
+                {incomeSignalMessage && <p className="text-xs text-[hsl(var(--text-secondary))]">{incomeSignalMessage}</p>}
+                {incomeSignal && (
+                  <div className="rounded-lg border p-3 text-xs">
+                    <p>Son sinyal: {incomeSignal.signal_type} · {Number(incomeSignal.estimated_value).toLocaleString("tr-TR")} {incomeSignal.currency}</p>
+                    <p className="mt-1">Durum: {incomeSignal.evidence?.verification_status}</p>
+                    {isAdmin && incomeSignal.evidence?.submitted_by !== userId && incomeSignal.evidence?.verification_status === "review_required" && (
+                      <button type="button" onClick={verifyIncomeSignal} disabled={incomeSignalBusy} className="mt-2 rounded-lg border px-3 py-2 font-semibold disabled:opacity-50">Bağımsız inceleme ile doğrula</button>
+                    )}
+                    {incomeSignal.evidence?.submitted_by === userId && incomeSignal.evidence?.verification_status === "review_required" && <p className="mt-1 text-amber-300">Kendi gönderdiğiniz sinyal için bağımsız yönetici doğrulaması gerekir.</p>}
+                  </div>
+                )}
+              </form>
+            )}
             <p className="text-xs text-[hsl(var(--text-muted))]">
-              Emsal geçerliliği: {privatePro.rgcn.temporalValidity} · Gelir sinyali: {privatePro.income.signalsRecorded} · {privatePro.income.reason}
+              Emsal geçerliliği: {privatePro.rgcn.temporalValidity} · Gelir sinyali: {privatePro.income.signalsRecorded} · Doğrulanmış gelirler para birimi bazında işlenir.
             </p>
           </section>
         )}
