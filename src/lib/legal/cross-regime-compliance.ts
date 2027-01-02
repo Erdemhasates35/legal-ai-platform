@@ -188,7 +188,7 @@ function assessOne(
     summaryTr: rule.summaryTr,
     matchedTriggerTerms,
     matchedRequiredTerms,
-    missingRequiredTerms,
+    missingRequiredTerms: requiredSatisfied ? [] : missingRequiredTerms,
     clauseId: clause.id,
     clauseNumber: clause.number,
     clauseHeading: clause.heading,
