@@ -34,6 +34,7 @@ export interface ComplianceRule {
   sourceAuthority: string;
   sourceVerified: boolean;
   sourceVersion: string;
+  sourceRetrievedAt: string;
   triggerTerms: string[];
   requiredTerms: string[];
   requiredTermGroups: string[][];
@@ -65,6 +66,9 @@ export interface RuleAssessment {
   sourceVerified: boolean;
   sourceUrl: string;
   sourceTitle: string;
+  sourceAuthority: string;
+  sourceVersion: string;
+  sourceRetrievedAt: string;
   summaryTr: string;
   matchedTriggerTerms: string[];
   matchedRequiredTerms: string[];
@@ -190,6 +194,9 @@ function assessOne(
     sourceVerified,
     sourceUrl: rule.sourceUrl,
     sourceTitle: rule.sourceTitle,
+    sourceAuthority: rule.sourceAuthority,
+    sourceVersion: rule.sourceVersion,
+    sourceRetrievedAt: rule.sourceRetrievedAt,
     summaryTr: rule.summaryTr,
     matchedTriggerTerms,
     matchedRequiredTerms,
@@ -249,6 +256,7 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
   const sourceTitle = typeof meta.source_title === "string" ? meta.source_title : row.statute_code;
   const sourceAuthority = typeof meta.source_authority === "string" ? meta.source_authority : "";
   const sourceVersion = typeof meta.source_version === "string" ? meta.source_version : "";
+  const sourceRetrievedAt = typeof meta.retrieved_at === "string" ? meta.retrieved_at : "";
   const jurisdiction = typeof meta.jurisdiction === "string" ? meta.jurisdiction : regime;
   const obligationType = typeof meta.obligation_type === "string" ? meta.obligation_type : "unspecified";
   const conflictGroup = typeof meta.conflict_group === "string" ? meta.conflict_group : "";
@@ -274,6 +282,7 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
     sourceAuthority,
     sourceVerified: meta.source_verified === true,
     sourceVersion,
+    sourceRetrievedAt,
     triggerTerms: strings(meta.trigger_terms),
     requiredTerms: strings(meta.required_terms),
     requiredTermGroups,
