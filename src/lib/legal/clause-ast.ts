@@ -89,13 +89,16 @@ function unique(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-function classifyClause(text: string): ClauseKind {
-  let best: { kind: ClauseKind; score: number } = { kind: "other", score: 0 };
-  for (const classifier of CLASSIFIERS) {
-    const score = classifier.patterns.reduce((total, pattern) => total + (pattern.test(text) ? 1 : 0), 0);
-    if (score > best.score) best = { kind: classifier.kind, score };
-  }
-  return best.kind;
+function classifyClause(text: string, heading: string): ClauseKind {
+  const scoreText = (candidate: string) => CLASSIFIERS.map((classifier) => ({
+    kind: classifier.kind,
+    score: classifier.patterns.reduce((total, pattern) => total + (pattern.test(candidate) ? 1 : 0), 0),
+  })).reduce((best, current) => current.score > best.score ? current : best, { kind: "other" as ClauseKind, score: 0 });
+
+  // Explicit clause headings are stronger evidence than incidental words in body text.
+  const headingResult = scoreText(heading);
+  if (headingResult.score > 0) return headingResult.kind;
+  return scoreText(text).kind;
 }
 
 function extractReferences(text: string): string[] {
@@ -183,7 +186,7 @@ export function parseClauseDocument(input: string): ClauseAstDocument {
       number,
       heading: block.heading,
       text: block.text,
-      kind: classifyClause(block.heading + "\n" + block.text),
+      kind: classifyClause(block.heading + "\n" + block.text, block.heading),
       sourceSpan: { start: block.start, end: block.end },
       references: extractReferences(block.text),
       definedTerms: extractDefinedTerms(block.text),
