@@ -24,6 +24,7 @@ assert.ok(incomeRoute.includes("refresh_private_pro_leaderboard"), "Verified sig
 assert.ok(inventoryRoute.includes('profile.role !== "admin"') && inventoryRoute.includes('eq("created_by", profile.id)'), "Session inventory must be owner-scoped for non-admins.");
 assert.ok(ledgerHelper.includes('rpc("refresh_private_pro_leaderboard"'), "Typed ledger helper must call the database aggregation function.");
 assert.ok(migration.includes("SECURITY DEFINER") && migration.includes("auth.uid()"), "Leaderboard aggregation must run with an authenticated owner boundary.");
+assert.ok(migration.includes("ss.proceeding_id = private_discovery_sessions.proceeding_id") && !migration.includes("ss.proceeding_id = ss.proceeding_id"), "Discovery insert policy must bind the actual proceeding to the simulation session.");
 assert.ok(migration.includes("evidence ->> 'verification_status' = 'verified'"), "Only independently verified income contributes to totals.");
 assert.ok(migration.includes("currency = 'TRY'"), "Scalar total must not mix currencies.");
 assert.ok(!/\b(DROP TABLE|TRUNCATE|DELETE FROM)\b/i.test(migration), "Migration must not delete user data.");
