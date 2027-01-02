@@ -16,6 +16,7 @@ const WORKFLOWS = [
   { number: "07", title: "Sözleşme maddelerini tara", detail: "Fesih, sorumluluk, gizlilik, ödeme ve yetki maddelerini bul.", href: "/dashboard/contracts", action: "Sözleşme Analizi" },
   { number: "08", title: "Çok yönlü inceleme yürüt", detail: "Altı uzman rolüyle adversarial Global Courtroom oturumu.", href: "/courtroom", action: "Courtroom" },
   { number: "09", title: "Sözleşme riskini ve kaldıraçları ölç", detail: "Madde düzeyinde kanıt izli risk ve müzakere analizi.", href: "/risk", action: "Risk & Leverage Studio" },
+  { number: "10", title: "Hukuk rejimlerini karşılaştır", detail: "KVKK, GDPR ve AİHS normlarını bağlam ve yürürlük tarihiyle eşleştir.", href: "/dashboard/compliance", action: "Cross-Regime Compliance" },
 ] as const;
 
 export default async function DashboardPage() {
