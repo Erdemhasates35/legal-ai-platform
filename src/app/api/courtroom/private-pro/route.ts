@@ -8,7 +8,7 @@ import {
   type PrivateProNodeFeature,
 } from "@/lib/citation/private-pro-rgcn";
 import type { PrecedentEdge } from "@/types/legal";
-import { refreshPrivateProLeaderboard } from "@/lib/courtroom/private-pro-ledger";
+import { getPrivateProLeaderboard } from "@/lib/courtroom/private-pro-ledger";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
