@@ -34,7 +34,7 @@ const makeRule = (overrides: Partial<ComplianceRule> = {}): ComplianceRule => ({
 const source = `MADDE 1 - Sorumluluk
 Taraflardan biri her türlü zarardan sınırsız sorumluluk taşır. Bu sözleşme otomatik olarak yenilenir.
 MADDE 2 - Veri İşleme
-Kişisel veriler hukuka uygun, belirli amaçlarla, ölçülü ve gerekli süre kadar işlenir. Açık rıza veya sözleşmenin ifası hukuki sebebidir.`;
+Kişisel veriler hukuka uygun, belirli amaçlarla, ölçülü ve gerekli süre kadar işlenir. Açık rıza veya sözleşmenin ifası hukuki sebep olarak belirtilir.`;
 const rules = [
   makeRule(),
   makeRule({
