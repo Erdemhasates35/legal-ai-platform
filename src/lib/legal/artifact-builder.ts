@@ -156,7 +156,7 @@ function buildObligationMatrix(compliance: CrossRegimeAssessment): ObligationMat
 function buildSourceRegister(compliance: CrossRegimeAssessment): SourceRegisterEntry[] {
   const groups = new Map<string, SourceRegisterEntry>();
   for (const row of compliance.assessments) {
-    if (!row.sourceUrl) continue;
+    if (!row.sourceUrl || !row.sourceVerified) continue;
     const current = groups.get(row.sourceUrl) ?? {
       sourceUrl: row.sourceUrl,
       sourceTitle: row.sourceTitle,
