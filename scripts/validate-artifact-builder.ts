@@ -77,6 +77,7 @@ assert.ok(artifact.executiveBrief.riskFindingCount >= 3, "M2 findings must flow 
 assert.equal(artifact.redlineSuggestions.length, artifact.risk.findingCount);
 assert.ok(artifact.redlineSuggestions[0].riskScore >= artifact.redlineSuggestions.at(-1)!.riskScore, "Redline suggestions must be risk-prioritised.");
 assert.ok(artifact.redlineSuggestions.some((item) => item.proposedLanguageTr.includes("[tutar")));
+assert.ok(artifact.redlineSuggestions[0].sourceClauseText.includes("sınırsız sorumluluk"), "Redline must retain the full original clause.");
 assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "TR-KVKK-4" && item.status === "aligned"));
 assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "TR-KVKK-10" && item.status === "partial_alignment"));
 assert.ok(artifact.obligationMatrix.some((item) => item.ruleId === "UNVERIFIED" && item.status === "source_unverified"));
