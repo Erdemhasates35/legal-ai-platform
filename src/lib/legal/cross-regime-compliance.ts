@@ -36,6 +36,7 @@ export interface ComplianceRule {
   sourceVersion: string;
   triggerTerms: string[];
   requiredTerms: string[];
+  requiredTermMode: "all" | "any";
   summaryTr: string;
   summaryEn: string;
 }
@@ -159,13 +160,16 @@ function assessOne(
   const matchedTriggerTerms = rule.triggerTerms.filter((term) => containsTerm(clause.text, term));
   const matchedRequiredTerms = rule.requiredTerms.filter((term) => containsTerm(clause.text, term));
   const missingRequiredTerms = rule.requiredTerms.filter((term) => !containsTerm(clause.text, term));
+  const requiredSatisfied = rule.requiredTermMode === "any"
+    ? matchedRequiredTerms.length > 0
+    : missingRequiredTerms.length === 0;
 
   let status: RuleMatchStatus;
   if (!scopeMatches(rule, context)) status = "out_of_scope";
   else if (!sourceVerified) status = "source_unverified";
   else if (time !== "in_force") status = "temporal_unresolved";
   else if (matchedTriggerTerms.length === 0) status = "not_triggered";
-  else if (missingRequiredTerms.length === 0) status = "aligned";
+  else if (requiredSatisfied) status = "aligned";
   else if (matchedRequiredTerms.length > 0) status = "partial_alignment";
   else status = "potential_gap";
 
@@ -212,7 +216,7 @@ function buildRelations(
     const regimes = Array.from(new Set(rows.map((row) => row.regime)));
     if (regimes.length < 2) continue;
     const polarities = new Set(rows.map((row) => byId.get(row.ruleId)?.polarity ?? "require"));
-    const potentialConflict = polarities.has("require") && polarities.has("prohibit");
+    const potentialConflict = polarities.has("prohibit") && (polarities.has("require") || polarities.has("permit"));
     relations.push({
       conflictGroup,
       regimes,
@@ -244,6 +248,7 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
   const obligationType = typeof meta.obligation_type === "string" ? meta.obligation_type : "unspecified";
   const conflictGroup = typeof meta.conflict_group === "string" ? meta.conflict_group : "";
   const polarity = meta.polarity === "prohibit" || meta.polarity === "permit" ? meta.polarity : "require";
+  const requiredTermMode = meta.required_term_mode === "any" ? "any" : "all";
   return {
     id: row.id,
     statuteCode: row.statute_code,
@@ -263,6 +268,7 @@ export function normalizeComplianceRule(row: ComplianceRuleRow): ComplianceRule 
     sourceVersion,
     triggerTerms: strings(meta.trigger_terms),
     requiredTerms: strings(meta.required_terms),
+    requiredTermMode,
     summaryTr: row.natural_language_tr,
     summaryEn: row.natural_language_en,
   };
