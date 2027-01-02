@@ -16,7 +16,7 @@
     "test:production": "CI=true tsx scripts/validate-production.ts",
     "test:auth": "tsx scripts/validate-auth-contract.ts",
     "test:clause-ast": "tsx scripts/validate-clause-ast.ts",
-    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:clause-ast && npm run test:risk-leverage && npm run test:drafting && npm run test:contracts && npm run test:courtroom && npm run test:hudoc && npm run test:mevzuat && npm run test:private-pro && npm run test:compliance",
+    "test": "npm run test:deontic && npm run test:verification && npm run test:production && npm run test:auth && npm run test:clause-ast && npm run test:risk-leverage && npm run test:drafting && npm run test:contracts && npm run test:courtroom && npm run test:hudoc && npm run test:mevzuat && npm run test:private-pro && npm run test:compliance && npm run test:courtroom-immersive",
     "test:risk-leverage": "tsx scripts/validate-risk-leverage.ts",
     "test:drafting": "tsx scripts/validate-drafting.ts",
     "test:contracts": "tsx scripts/validate-contracts.ts",
@@ -24,7 +24,8 @@
     "test:hudoc": "tsx scripts/validate-hudoc.ts",
     "test:mevzuat": "tsx scripts/validate-mevzuat.ts",
     "test:private-pro": "tsx scripts/validate-private-pro.ts",
-    "test:compliance": "tsx scripts/validate-compliance.ts"
+    "test:compliance": "tsx scripts/validate-compliance.ts",
+    "test:courtroom-immersive": "tsx scripts/validate-courtroom-immersive.ts"
   },
   "dependencies": {
     "@supabase/server": "^1.9.1",
