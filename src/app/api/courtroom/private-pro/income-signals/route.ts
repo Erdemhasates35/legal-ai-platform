@@ -150,11 +150,12 @@ export async function PATCH(request: Request) {
     .single();
   if (updateError || !updated) return json({ error: "INCOME_SIGNAL_REVIEW_FAILED" }, 503);
 
-  const { data: leaderboard, error: leaderboardError } = await db.rpc("refresh_private_pro_leaderboard", {
-    p_user_id: updated.user_id,
-  });
+  const { data: leaderboard, error: leaderboardError } = await db.from("private_discovery_leaderboard")
+    .select("user_id,total_prestige,total_income_signal,income_by_currency,session_count,last_active,updated_at")
+    .eq("user_id", updated.user_id)
+    .maybeSingle();
   if (leaderboardError) {
-    return json({ error: "LEADERBOARD_REFRESH_FAILED", signal: updated, retryable: true }, 503);
+    return json({ error: "LEADERBOARD_READ_FAILED", signal: updated, retryable: true }, 503);
   }
 
   return json({ signal: updated, leaderboard, counted_in_leaderboard: verificationStatus === "verified" });
