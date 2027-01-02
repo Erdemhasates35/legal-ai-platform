@@ -185,7 +185,7 @@ function buildRedlines(risk: RiskLeverageAssessment): RedlineSuggestion[] {
     evidenceSpan: { ...finding.evidence.sourceSpan },
     riskScore: finding.riskScore,
     confidence: finding.confidence,
-  }));
+  })).sort((left, right) => right.riskScore - left.riskScore);
 }
 
 function buildEvidenceGaps(ast: ClauseAstDocument, compliance: CrossRegimeAssessment): string[] {
