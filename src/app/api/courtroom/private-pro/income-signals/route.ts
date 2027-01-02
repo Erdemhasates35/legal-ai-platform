@@ -133,6 +133,9 @@ export async function PATCH(request: Request) {
     .eq("id", signalId)
     .maybeSingle();
   if (loadError || !existing) return json({ error: "INCOME_SIGNAL_NOT_FOUND" }, 404);
+  if (verificationStatus === "verified" && existing.evidence?.submitted_by === profile.id) {
+    return json({ error: "INDEPENDENT_REVIEW_REQUIRED" }, 409);
+  }
 
   const evidence = {
     ...(existing.evidence ?? {}),
