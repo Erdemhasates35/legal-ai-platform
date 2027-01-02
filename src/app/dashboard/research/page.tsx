@@ -8,12 +8,13 @@ import { createServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type ResearchPageProps = { searchParams?: { q?: string } };
+type ResearchPageProps = { searchParams?: Promise<{ q?: string }> };
 
 export default async function ResearchPage({ searchParams }: ResearchPageProps) {
+  const resolvedSearchParams = await searchParams;
   const profile = await requireApprovedUser();
   const supabase = await createServerClient();
-  const query = typeof searchParams?.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
+  const query = typeof resolvedSearchParams?.q === "string" ? resolvedSearchParams.q.trim().slice(0, 100) : "";
   let caseQuery = supabase.from("cases").select("id,court_type,decision_number,decision_date").order("decision_date", { ascending: false }).limit(25);
   let ruleQuery = supabase.from("deontic_rules").select("id,statute_code,source_article,natural_language_tr,is_active").eq("is_active", true).limit(25);
   if (query) {

@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, context: { params: { id: string } }) {
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
   const supabase = await createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
   const { data: profile } = await supabase.from("profiles").select("is_approved,role").eq("id", user.id).maybeSingle();
   if (!profile?.is_approved) return NextResponse.json({ error: "APPROVAL_REQUIRED" }, { status: 403 });
 
-  const { data: file, error } = await supabase.from("user_files").select("id,user_id,storage_path").eq("id", context.params.id).maybeSingle();
+  const { data: file, error } = await supabase.from("user_files").select("id,user_id,storage_path").eq("id", id).maybeSingle();
   if (error || !file) return NextResponse.json({ error: "FILE_NOT_FOUND" }, { status: 404 });
   if (file.user_id !== user.id && profile.role !== "admin") return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
 
